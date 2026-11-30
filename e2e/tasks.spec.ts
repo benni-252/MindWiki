@@ -539,6 +539,15 @@ test('Anhänge an Aufgaben; Karten im Bucket „Erledigt“ sind erledigt', asyn
     await page.keyboard.press('Enter')
     await expect(card(page, 'Alte Patronen entsorgt')).toHaveClass(/\bdone\b/)
     await expect.poll(() => saved('Alte Patronen entsorgt')?.progress).toBe('done')
+
+    // Auch in der Liste: Büroklammer mit Anzahl hinter dem Titel
+    await page.getByRole('tab', { name: 'Liste' }).click()
+    const row = (title: string) => page.locator('.task-list tbody tr', { hasText: title })
+    await expect(row('Drucker tauschen').locator('.tl-attachments')).toHaveText('2')
+    await expect(row('Drucker tauschen').getByTitle('2 Anhänge')).toBeVisible()
+    await expect(row('Toner bestellen').locator('.tl-attachments')).toHaveCount(0)
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: path.join(shots, 'aufgaben-liste-anhaenge.png') })
     await expect(page.locator('.toast.error', { hasNotText: 'treiber.exe' })).toHaveCount(0)
     await app.close()
     running = null
