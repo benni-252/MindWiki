@@ -4085,6 +4085,17 @@ input.fs-label::-webkit-calendar-picker-indicator {
   color: var(--muted);
   text-decoration: line-through;
 }
+/* Büroklammer mit Anzahl der Anhänge, direkt hinter dem Titel */
+.tl-attachments {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  vertical-align: middle;
+}
 .tl-article {
   display: flex;
   align-items: center;

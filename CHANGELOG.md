@@ -2,6 +2,17 @@
 
 Jeder Abschnitt wird automatisch zur Beschreibung des Releases dieser Version (siehe `.github/workflows/windows-build.yml`).
 
+## 1.15.1
+
+**Anhänge auch in der Liste sichtbar**
+- In der Listenansicht der Aufgaben steht hinter dem Titel eine Büroklammer mit der Zahl der Anhänge – wie auf den Karten im Board.
+
+**Download**
+- `MindWiki-Setup-1.15.1.exe` – Installer (mit automatischen Updates)
+- `MindWiki-1.15.1-portable.exe` – ohne Installation starten
+
+Keine Änderung an der Wiki-Datei.
+
 ## 1.15.0
 
 **Neu: Dateien an Aufgaben anhängen**

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, FileText, Plus } from 'lucide-react'
+import { ArrowDown, ArrowUp, FileText, Paperclip, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { PRIORITY_LABEL, PRIORITY_ORDER, PROGRESS_LABEL, PROGRESS_ORDER, TASK_LIMITS } from '../../../shared/tasks'
 import type { Task, TaskBoard, TaskPriority, TaskProgress } from '../../../shared/types'
@@ -106,6 +106,15 @@ export function TaskList({
                 </td>
                 <td className="tl-title">
                   <span>{t.title}</span>
+                  {t.attachmentCount > 0 && (
+                    <span
+                      className="tl-attachments"
+                      title={`${t.attachmentCount} ${t.attachmentCount === 1 ? 'Anhang' : 'Anhänge'}`}
+                    >
+                      <Paperclip size={12} />
+                      {t.attachmentCount}
+                    </span>
+                  )}
                   {t.articleTitle && (
                     <span className="tl-article" title={`Verknüpft mit „${t.articleTitle}“`}>
                       <FileText size={12} /> {t.articleTitle}
