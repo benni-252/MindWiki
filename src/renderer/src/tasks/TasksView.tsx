@@ -660,7 +660,8 @@ function Board({
 
 // ---------- Reiter ----------
 
-export function TasksView(): React.JSX.Element {
+/** `notices`: Hinweise oben (ohne Mind Map stehen sie hier statt über der Mind Map) */
+export function TasksView({ notices }: { notices?: React.ReactNode } = {}): React.JSX.Element {
   const board = useWiki((s) => s.board)
   const userName = useWiki((s) => s.userName)
   const [mode, setMode] = useState<Mode>(() => readSetting('mindwiki.tasks.mode', ['board', 'list'] as const, 'board'))
@@ -703,6 +704,7 @@ export function TasksView(): React.JSX.Element {
 
   return (
     <section className="tasks-view" aria-label="Aufgaben">
+      {notices && <div className="tasks-notices">{notices}</div>}
       <header className="tasks-head">
         <div className="tasks-title">
           <span className="tasks-logo">

@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { PRIORITY_LABEL, PRIORITY_ORDER, PROGRESS_LABEL, PROGRESS_ORDER, TASK_LIMITS } from '../../../shared/tasks'
 import type { Task, TaskBoard, TaskPriority, TaskProgress } from '../../../shared/types'
 import { wiki } from '../api'
+import { WIKI } from '../features'
 import { useWiki } from '../store'
 import { isOverdue, sortTasks, type SortKey } from './board'
 import { Avatars, DueChip, LabelChip, PriorityIcon, ProgressIcon } from './parts'
@@ -115,7 +116,7 @@ export function TaskList({
                       {t.attachmentCount}
                     </span>
                   )}
-                  {t.articleTitle && (
+                  {WIKI && t.articleTitle && (
                     <span className="tl-article" title={`Verknüpft mit „${t.articleTitle}“`}>
                       <FileText size={12} /> {t.articleTitle}
                     </span>

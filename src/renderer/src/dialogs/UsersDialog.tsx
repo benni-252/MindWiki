@@ -2,13 +2,16 @@ import { KeyRound, Trash2, UserPlus, UserX } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { ROLE_LABEL, type Role, type UserInfo } from '../../../shared/types'
 import { errorMessage, wiki } from '../api'
+import { WIKI } from '../features'
 import { useWiki } from '../store'
 import { Modal } from './Modal'
 
+// Ohne Mind Map unterscheiden sich die beiden nicht: Aufgaben darf jeder angemeldete Benutzer bearbeiten
 const ROLES: { value: Role; hint: string }[] = [
-  { value: 'author', hint: 'verfasst und ändert Artikel' },
-  { value: 'editor', hint: 'verfasst und gibt frei' }
+  { value: 'author', hint: WIKI ? 'verfasst und ändert Artikel' : 'bearbeitet Aufgaben' },
+  { value: 'editor', hint: WIKI ? 'verfasst und gibt frei' : 'bearbeitet Aufgaben' }
 ]
+const KEPT = WIKI ? 'Seine Artikel bleiben erhalten und werden als „Autor gelöscht“ gekennzeichnet.' : 'Seine Aufgaben und Kommentare bleiben erhalten.'
 
 /** Benutzerverwaltung – nur für den Admin. */
 export function UsersDialog(): React.JSX.Element {
@@ -51,7 +54,7 @@ export function UsersDialog(): React.JSX.Element {
     const ok = await useWiki.getState().confirm({
       title: `„${user.username}“ löschen?`,
       message:
-        'Der Benutzer kann sich danach nicht mehr anmelden. Seine Artikel bleiben erhalten und werden als „Autor gelöscht“ gekennzeichnet.',
+        `Der Benutzer kann sich danach nicht mehr anmelden. ${KEPT}`,
       confirmLabel: 'Löschen',
       danger: true
     })
@@ -183,8 +186,11 @@ export function UsersDialog(): React.JSX.Element {
         </div>
       </form>
       <p className="muted small">
-        Gelöschte Benutzer können sich nicht mehr anmelden. Ihre Artikel bleiben erhalten und sind als „Autor gelöscht“
-        gekennzeichnet. Die Anmeldung schützt vor Versehen im Team, nicht die Datei selbst – wer die Datei direkt
+        Gelöschte Benutzer können sich nicht mehr anmelden.{' '}
+        {WIKI
+          ? 'Ihre Artikel bleiben erhalten und sind als „Autor gelöscht“ gekennzeichnet.'
+          : 'Ihre Aufgaben und Kommentare bleiben erhalten.'}{' '}
+        Die Anmeldung schützt vor Versehen im Team, nicht die Datei selbst – wer die Datei direkt
         öffnen kann, kommt an den Inhalt.
       </p>
     </Modal>

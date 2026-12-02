@@ -1,6 +1,7 @@
 import {
   ArrowDownCircle,
   ChevronDown,
+  Eraser,
   KeyRound,
   ListTodo,
   LogOut,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { runAction } from './actions'
+import { WIKI } from './features'
 import { ROLE_LABEL } from '../../shared/types'
 import { pendingApprovals } from './dialogs/ApprovalsDialog'
 import { useWiki } from './store'
@@ -28,7 +30,10 @@ import { todayString } from './tasks/dates'
 import { TemplateList } from './TemplateList'
 import { impactOf, indexTree, unseenArticles } from './treeUtils'
 
-/** Reiter „Mind Map“ und „Aufgaben“; die Zahl zeigt meine offenen Aufgaben (rot, wenn etwas überfällig ist). */
+/**
+ * Reiter „Mind Map“ (nur mit eingeblendeter Mind Map) und „Aufgaben“; die Zahl zeigt meine offenen Aufgaben
+ * (rot, wenn etwas überfällig ist).
+ */
 function ViewTabs(): React.JSX.Element {
   const view = useWiki((s) => s.view)
   const board = useWiki((s) => s.board)
@@ -42,16 +47,18 @@ function ViewTabs(): React.JSX.Element {
       : `${mine.length} ${mine.length === 1 ? 'offene Aufgabe' : 'offene Aufgaben'} für dich${late > 0 ? `, ${late} überfällig` : ''} (Strg+2)`
   return (
     <nav className="view-tabs" aria-label="Ansicht">
-      <button
-        className={`view-tab ${view === 'map' ? 'active' : ''}`}
-        aria-current={view === 'map' ? 'page' : undefined}
-        title="Mind Map (Strg+1)"
-        aria-label="Mind Map"
-        onClick={() => void runAction('show-map')}
-      >
-        <Network size={16} />
-        <span className="tab-label">Mind Map</span>
-      </button>
+      {WIKI && (
+        <button
+          className={`view-tab ${view === 'map' ? 'active' : ''}`}
+          aria-current={view === 'map' ? 'page' : undefined}
+          title="Mind Map (Strg+1)"
+          aria-label="Mind Map"
+          onClick={() => void runAction('show-map')}
+        >
+          <Network size={16} />
+          <span className="tab-label">Mind Map</span>
+        </button>
+      )}
       <button
         className={`view-tab ${view === 'tasks' ? 'active' : ''}`}
         aria-current={view === 'tasks' ? 'page' : undefined}
@@ -187,6 +194,7 @@ function ApprovalsButton(): React.JSX.Element | null {
 /** Angemeldeter Benutzer mit Menü: Passwort, Benutzerverwaltung (Admin), Abmelden. */
 function UserMenu(): React.JSX.Element | null {
   const session = useWiki((s) => s.session)
+  const hasWikiData = useWiki((s) => s.dbInfo?.hasWikiData ?? false)
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -206,7 +214,7 @@ function UserMenu(): React.JSX.Element | null {
   }, [open])
 
   if (!session) return null
-  const pick = (action: 'change-password' | 'users' | 'approvals' | 'logout') => () => {
+  const pick = (action: 'change-password' | 'users' | 'approvals' | 'purge-wiki' | 'logout') => () => {
     setOpen(false)
     void runAction(action)
   }
@@ -227,9 +235,17 @@ function UserMenu(): React.JSX.Element | null {
               <button onClick={pick('users')}>
                 Benutzer verwalten <Users size={14} />
               </button>
-              <button onClick={pick('approvals')}>
-                Freigaben einstellen <ShieldCheck size={14} />
-              </button>
+              {WIKI && (
+                <button onClick={pick('approvals')}>
+                  Freigaben einstellen <ShieldCheck size={14} />
+                </button>
+              )}
+              {/* Daten der früheren Mind Map aus der Datei entfernen – nur, solange es welche gibt */}
+              {!WIKI && hasWikiData && (
+                <button className="danger" onClick={pick('purge-wiki')}>
+                  Mind-Map-Daten löschen… <Eraser size={14} />
+                </button>
+              )}
             </>
           )}
           <hr />
@@ -253,7 +269,7 @@ function UpdateIndicator(): React.JSX.Element | null {
         ? `Update wird geladen … ${update.percent ?? 0} %`
         : `Update ${update.version ?? ''} verfügbar`
   return (
-    <button className="update-pill" title="Neue MindWiki-Version" onClick={() => useWiki.getState().setDialog('update')}>
+    <button className="update-pill" title="Neue MindTodo-Version" onClick={() => useWiki.getState().setDialog('update')}>
       <ArrowDownCircle size={15} />
       {label}
     </button>
@@ -278,20 +294,22 @@ export function TopBar(): React.JSX.Element {
           <path d="M11 13 7 9M21 13l4-4M21 19l4 4" />
         </svg>
         <div className="brand-text">
-          <strong>{rootTitle}</strong>
+          <strong>{WIKI ? rootTitle : 'MindTodo'}</strong>
           <span>{dbInfo?.name}.db</span>
         </div>
       </div>
 
       <ViewTabs />
 
-      <button className="search-trigger" onClick={() => void runAction('search')}>
-        <Search size={15} />
-        <span>Suchen…</span>
-        <kbd>Strg+K</kbd>
-      </button>
+      {WIKI && (
+        <button className="search-trigger" onClick={() => void runAction('search')}>
+          <Search size={15} />
+          <span>Suchen…</span>
+          <kbd>Strg+K</kbd>
+        </button>
+      )}
 
-      <OutageIndicator />
+      {WIKI && <OutageIndicator />}
       <UpdateIndicator />
 
       <div className="topbar-actions">
@@ -311,11 +329,15 @@ export function TopBar(): React.JSX.Element {
             </button>
           </>
         )}
-        <ApprovalsButton />
-        <ChangesButton />
-        <button className="icon-btn" title="Papierkorb" onClick={() => void runAction('trash')}>
-          <Trash2 size={18} />
-        </button>
+        {WIKI && (
+          <>
+            <ApprovalsButton />
+            <ChangesButton />
+            <button className="icon-btn" title="Papierkorb" onClick={() => void runAction('trash')}>
+              <Trash2 size={18} />
+            </button>
+          </>
+        )}
         <button className="icon-btn" title="Tastaturkürzel (F1)" onClick={() => void runAction('shortcuts')}>
           <Keyboard size={18} />
         </button>

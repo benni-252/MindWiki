@@ -20,13 +20,14 @@ test('Beispiel-Wiki beim ersten Start und über das Hilfe-Menü', async () => {
   await page.screenshot({ path: path.join(shots, 'anmeldung-beispiel.png') })
   await login(page, { username: 'Anna', password: 'demo' })
   await expect(page.locator('.user-chip')).toContainText('Anna')
-  await expect(page.locator('.notice-bar')).toContainText('Beispiel-Wiki')
+  await expect(page.locator('.notice-bar')).toContainText('Beispiel mit erfundenen Daten')
   await expect(node(page, 'SRV-SQL01')).toHaveClass(/\boutage\b/)
   await expect(node(page, 'Warenwirtschaft')).toHaveClass(/\baffected\b/)
   await expect(node(page, 'Dienstleister').locator('.mm-toggle.collapsed')).toHaveText('+1')
   await expect(page.locator('.outage-pill')).toHaveText(/1 Störung\s*· 2 betroffen/)
-  expect(fs.existsSync(path.join(documents, 'MindWiki', 'Beispiel-Wiki.db'))).toBe(true)
-  expect(fs.existsSync(path.join(documents, 'MindWiki', 'Wiki.db'))).toBe(false)
+  // Neue Installation: Ordner „MindTodo“ in den Dokumenten
+  expect(fs.existsSync(path.join(documents, 'MindTodo', 'Beispiel.db'))).toBe(true)
+  expect(fs.existsSync(path.join(documents, 'MindTodo', 'Aufgaben.db'))).toBe(false)
   await page.keyboard.press('Control+0')
   await page.waitForTimeout(700)
   await page.screenshot({ path: path.join(shots, 'beispiel-01-mindmap.png') })
@@ -47,17 +48,17 @@ test('Beispiel-Wiki beim ersten Start und über das Hilfe-Menü', async () => {
   await page.screenshot({ path: path.join(shots, 'beispiel-03-stoerung.png') })
   await app.close()
 
-  // Mit eigenem Wiki: kein Hinweis, Beispiel über Hilfe › Beispiel-Wiki öffnen
+  // Mit eigener Datei: kein Hinweis, Beispiel über Hilfe › Beispiel öffnen
   ;({ app, page } = await launch(workDir, 'Eigenes.db', { MINDWIKI_DOCUMENTS: documents }))
   running = app
   await expect(node(page, 'Eigenes')).toBeVisible()
-  await expect(page.locator('.notice-bar', { hasText: 'Beispiel-Wiki' })).toHaveCount(0)
+  await expect(page.locator('.notice-bar', { hasText: 'erfundenen Daten' })).toHaveCount(0)
   await app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0].webContents.send('wiki:event', { type: 'menu', action: 'sample-db' })
   )
   // Andere Datei → neu anmelden
   await login(page, { username: 'Ben', password: 'demo' })
-  await expect(page.locator('.notice-bar', { hasText: 'Beispiel-Wiki' })).toBeVisible()
+  await expect(page.locator('.notice-bar', { hasText: 'erfundenen Daten' })).toBeVisible()
   await expect(node(page, 'SRV-SQL01')).toBeVisible()
   await expect(page.locator('.toast.error')).toHaveCount(0)
   await app.close()

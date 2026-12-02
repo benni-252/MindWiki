@@ -1,5 +1,7 @@
+# appId bleibt wie zu MindWiki-Zeiten: So aktualisiert der Installer die vorhandene Installation,
+# statt MindTodo daneben zu installieren.
 appId: de.mindwiki.app
-productName: MindWiki
+productName: MindTodo
 copyright: Copyright © 2026 Benjamin
 directories:
   output: dist
@@ -21,12 +23,13 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: MindWiki
-  uninstallDisplayName: MindWiki
-  artifactName: MindWiki-Setup-${version}.${ext}
+  shortcutName: MindTodo
+  uninstallDisplayName: MindTodo
+  artifactName: MindTodo-Setup-${version}.${ext}
 portable:
-  artifactName: MindWiki-${version}-portable.${ext}
+  artifactName: MindTodo-${version}-portable.${ext}
 # Updates: Die App liest latest.yml aus den GitHub-Releases (der Workflow lädt sie mit hoch).
+# Das Repository heißt weiterhin MindWiki; wird es umbenannt, leitet GitHub die alten Adressen weiter.
 publish:
   provider: github
   owner: benni-252

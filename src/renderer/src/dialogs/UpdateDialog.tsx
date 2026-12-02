@@ -90,7 +90,7 @@ export function UpdateDialog(): React.JSX.Element {
           </p>
           <p className="muted small">
             {update.canInstall
-              ? 'MindWiki lädt das Update herunter und startet zum Installieren kurz neu. Deine Daten bleiben erhalten.'
+              ? 'MindTodo lädt das Update herunter und startet zum Installieren kurz neu. Deine Daten bleiben erhalten.'
               : 'Du benutzt die portable Version. Lade die neue .exe von der Download-Seite und ersetze die alte.'}
           </p>
         </>
@@ -106,7 +106,7 @@ export function UpdateDialog(): React.JSX.Element {
       )}
       {update.status === 'ready' && (
         <p>
-          Version {update.version} ist bereit. MindWiki startet zum Installieren kurz neu – oder installiert das Update
+          Version {update.version} ist bereit. MindTodo startet zum Installieren kurz neu – oder installiert das Update
           beim nächsten Beenden.
         </p>
       )}
@@ -115,7 +115,7 @@ export function UpdateDialog(): React.JSX.Element {
         <p>Updates gibt es nur in der installierten Windows-Version (du hast {update.current}).</p>
       )}
       {(update.status === 'available' || update.status === 'ready') && (
-        <p className="muted small">Benutzt ihr eine gemeinsame Wiki-Datei, sollten alle auf die neue Version wechseln.</p>
+        <p className="muted small">Benutzt ihr eine gemeinsame MindTodo-Datei, sollten alle auf die neue Version wechseln.</p>
       )}
       {savedProxies.length > 0 && (
         <p className="muted small proxy-saved">

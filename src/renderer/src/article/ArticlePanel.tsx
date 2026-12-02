@@ -45,7 +45,7 @@ const STATUS_TITLE: Record<SaveStatus, string> = {
   dirty: 'Wird gleich automatisch gespeichert.',
   saving: 'Wird gerade gespeichert.',
   error:
-    'Die Wiki-Datei ist nicht erreichbar. Dein Text ist auf diesem Rechner aufgehoben, MindWiki versucht es von selbst weiter.'
+    'Die MindTodo-Datei ist nicht erreichbar. Dein Text ist auf diesem Rechner aufgehoben, MindTodo versucht es von selbst weiter.'
 }
 
 function TitleInput({ id, title, readOnly }: { id: number; title: string; readOnly: boolean }): React.JSX.Element {

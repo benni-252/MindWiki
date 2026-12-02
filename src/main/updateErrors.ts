@@ -11,7 +11,7 @@ export function explainUpdateError(err: unknown): string {
     return 'Der Proxy-Server hat keine Anmeldung bekommen. Suche erneut nach Updates und gib Benutzername und Passwort für den Proxy ein.'
   }
   if (/ERR_PROXY_AUTH_UNSUPPORTED/i.test(text)) {
-    return `Der Proxy-Server verlangt eine Anmeldung, die MindWiki nicht beherrscht. ${BROWSER_HINT}`
+    return `Der Proxy-Server verlangt eine Anmeldung, die MindTodo nicht beherrscht. ${BROWSER_HINT}`
   }
   if (/ERR_PROXY_CONNECTION_FAILED|ERR_MANDATORY_PROXY_CONFIGURATION_FAILED|ERR_PAC_|ERR_PROXY_CERTIFICATE/i.test(text)) {
     return `Der Proxy-Server ist nicht erreichbar. Prüfe die Proxy-Einstellungen von Windows oder frag eure IT. ${BROWSER_HINT}`

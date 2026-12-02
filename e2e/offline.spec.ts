@@ -83,9 +83,9 @@ test('Nichts geht verloren, wenn die Wiki-Datei nicht erreichbar ist', async () 
   await ask.getByRole('button', { name: 'Abbrechen' }).click()
   await expect(page.locator('.panel .article-title')).toHaveValue('Firewall')
 
-  // 3. MindWiki beenden: Nachfrage, die nicht nach 3 Sekunden von selbst verschwindet
+  // 3. MindTodo beenden: Nachfrage, die nicht nach 3 Sekunden von selbst verschwindet
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())
-  const quit = page.getByRole('dialog', { name: 'MindWiki trotzdem beenden?' })
+  const quit = page.getByRole('dialog', { name: 'MindTodo trotzdem beenden?' })
   await expect(quit).toContainText('beim nächsten Start wiederherstellen')
   await page.waitForTimeout(3500)
   await expect(quit).toBeVisible()

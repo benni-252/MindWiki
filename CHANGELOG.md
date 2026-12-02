@@ -2,6 +2,29 @@
 
 Jeder Abschnitt wird automatisch zur Beschreibung des Releases dieser Version (siehe `.github/workflows/windows-build.yml`).
 
+## 2.0.0
+
+**MindWiki heißt jetzt MindTodo – nur noch Aufgaben**
+- Der Reiter *Mind Map* ist weg: MindTodo startet direkt in den Aufgaben. Ausgeblendet sind auch Suche, Letzte Änderungen, Papierkorb, Freigaben, Störungen, PDF-Export und „Artikel verknüpfen“ an Aufgaben.
+- Überall steht jetzt MindTodo: Fenster, Startmenü, Installer und portable Version.
+- Die Aufgaben bleiben vollständig erhalten – mit Buckets, Checklisten, Kommentaren und Anhängen.
+
+**Update von MindWiki**
+- Das Update ersetzt die vorhandene Installation wie gewohnt. Zuletzt geöffnete Datei, Anmeldung und gemerkte Proxy-Zugänge bleiben erhalten; der Ordner `Dokumente\MindWiki` wird weiter benutzt.
+- Neue Installationen legen ihre Dateien in `Dokumente\MindTodo` an.
+
+**Neu für Admins: Mind-Map-Daten löschen**
+- Benutzer-Menü (oder *Datei*) › **Mind-Map-Daten löschen…** entfernt alle Artikel der früheren Mind Map endgültig aus der Datei – samt Abläufen, Steckbriefen, Anhängen, Bildern, Verlauf und Papierkorb.
+- Aufgaben, Benutzer und Einstellungen bleiben; nur die Verknüpfungen von Aufgaben zu Artikeln fallen weg.
+- Vorher legt MindTodo automatisch eine Sicherung `…_vor-Mind-Map-Loeschen_….db` im Ordner „Sicherungen“ an.
+- Der Menüpunkt erscheint nur, solange es noch Mind-Map-Daten gibt.
+
+**Download**
+- `MindTodo-Setup-2.0.0.exe` – Installer (mit automatischen Updates)
+- `MindTodo-2.0.0-portable.exe` – ohne Installation starten
+
+Das Dateiformat ist gleich geblieben: MindWiki (ab 1.11) kann dieselbe Datei weiter öffnen. Nach „Mind-Map-Daten löschen“ zeigt MindWiki dort eine leere Mind Map.
+
 ## 1.15.1
 
 **Anhänge auch in der Liste sichtbar**

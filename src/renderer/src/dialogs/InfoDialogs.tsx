@@ -1,22 +1,24 @@
 import { useCallback } from 'react'
+import { WIKI } from '../features'
 import { useWiki } from '../store'
 import { Modal } from './Modal'
 
-const SHORTCUTS: [string, string][] = [
-  ['Mind Map', ''],
-  ['Tab', 'Unterartikel anlegen'],
-  ['Enter', 'Artikel daneben anlegen'],
-  ['Strg+Enter', 'Artikel öffnen'],
-  ['F2 / Doppelklick', 'Umbenennen'],
-  ['Entf', 'In den Papierkorb'],
-  ['Leertaste', 'Ast ein-/ausklappen'],
-  ['Pfeiltasten', 'Zwischen Artikeln wechseln'],
-  ['Alt+↑ / Alt+↓', 'Reihenfolge ändern'],
-  ['Ziehen auf anderen Artikel', 'Umhängen'],
-  ['Ziehen ins Freie', 'Frei platzieren (Unterartikel wandern mit)'],
-  ['Esc', 'Artikel schließen'],
+/** [Taste, Bedeutung, nur mit Mind Map]; ohne Bedeutung: Zwischenüberschrift */
+const ALL_SHORTCUTS: [string, string, boolean?][] = [
+  ['Mind Map', '', true],
+  ['Tab', 'Unterartikel anlegen', true],
+  ['Enter', 'Artikel daneben anlegen', true],
+  ['Strg+Enter', 'Artikel öffnen', true],
+  ['F2 / Doppelklick', 'Umbenennen', true],
+  ['Entf', 'In den Papierkorb', true],
+  ['Leertaste', 'Ast ein-/ausklappen', true],
+  ['Pfeiltasten', 'Zwischen Artikeln wechseln', true],
+  ['Alt+↑ / Alt+↓', 'Reihenfolge ändern', true],
+  ['Ziehen auf anderen Artikel', 'Umhängen', true],
+  ['Ziehen ins Freie', 'Frei platzieren (Unterartikel wandern mit)', true],
+  ['Esc', 'Artikel schließen', true],
   ['Aufgaben', ''],
-  ['Strg+1 / Strg+2', 'Mind Map / Aufgaben'],
+  ['Strg+1 / Strg+2', 'Mind Map / Aufgaben', true],
   ['Strg+F', 'Aufgaben filtern'],
   ['Enter / Leertaste', 'Ausgewählte Karte öffnen'],
   ['Rechtsklick / Umschalt+F10', 'Kontextmenü: Status, Fälligkeit, Zuweisen, Datei anhängen, Löschen'],
@@ -26,20 +28,21 @@ const SHORTCUTS: [string, string][] = [
   ['Ziehen einer Karte', 'In anderen Bucket / andere Spalte (nach „Erledigt“: abgehakt)'],
   ['Datei auf eine Karte ziehen', 'An die Aufgabe anhängen'],
   ['Allgemein', ''],
-  ['Strg+K', 'Suchen'],
-  ['Strg+Umschalt+H', 'Letzte Änderungen'],
+  ['Strg+K', 'Suchen', true],
+  ['Strg+Umschalt+H', 'Letzte Änderungen', true],
   ['Strg+S', 'Sofort speichern (sonst automatisch)'],
-  ['Strg+P', 'Ausgewählten Artikel als PDF exportieren'],
-  ['Strg+L', 'Querverweise ein/aus'],
-  ['Strg+0', 'Ganze Mind Map zeigen'],
-  ['Strg+N / Strg+O', 'Neues Wiki / Wiki öffnen'],
+  ['Strg+P', 'Ausgewählten Artikel als PDF exportieren', true],
+  ['Strg+L', 'Querverweise ein/aus', true],
+  ['Strg+0', 'Ganze Mind Map zeigen', true],
+  ['Strg+N / Strg+O', 'Neue Datei / Datei öffnen'],
   ['Strg+Umschalt+S', 'Sicherung erstellen'],
-  ['Editor', ''],
-  ['[[', 'Anderen Artikel verlinken'],
-  ['Strg+V', 'Text oder Bild (Screenshot) einfügen'],
-  ['Strg+B / I / U', 'Fett / Kursiv / Unterstrichen'],
-  ['Strg+Klick', 'Weblink öffnen']
+  ['Editor', '', true],
+  ['[[', 'Anderen Artikel verlinken', true],
+  ['Strg+V', 'Text oder Bild (Screenshot) einfügen', true],
+  ['Strg+B / I / U', 'Fett / Kursiv / Unterstrichen', true],
+  ['Strg+Klick', 'Weblink öffnen', true]
 ]
+const SHORTCUTS = ALL_SHORTCUTS.filter(([, , wikiOnly]) => WIKI || !wikiOnly)
 
 export function ShortcutsDialog(): React.JSX.Element {
   const close = useCallback(() => useWiki.getState().setDialog(null), [])
@@ -71,9 +74,10 @@ export function AboutDialog(): React.JSX.Element {
   const close = useCallback(() => useWiki.getState().setDialog(null), [])
   const dbInfo = useWiki((s) => s.dbInfo)
   return (
-    <Modal title="Über MindWiki" onClose={close}>
+    <Modal title="Über MindTodo" onClose={close}>
       <p>
-        <strong>MindWiki {__APP_VERSION__}</strong> – ein lokales Wiki als Mind Map mit abhakbaren Abläufen.
+        <strong>MindTodo {__APP_VERSION__}</strong> – Aufgaben fürs Team wie im Planner: Buckets, Karten, Checklisten,
+        Kommentare und Anhänge in einer gemeinsamen Datei{WIKI ? ', dazu ein Wiki als Mind Map' : ''}.
       </p>
       <p className="muted small">Alle Daten liegen in einer einzigen Datei auf diesem Rechner:</p>
       <p className="path">{dbInfo?.path}</p>

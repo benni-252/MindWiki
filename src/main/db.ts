@@ -274,13 +274,13 @@ export function openDatabase(file: string, rootTitle: string): DatabaseSync {
     const version = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version
     if (version === 0) {
       const tables = db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type = 'table'").get() as { n: number }
-      if (tables.n > 0) throw new NotAWikiError('Diese Datei ist keine MindWiki-Datenbank.')
+      if (tables.n > 0) throw new NotAWikiError('Diese Datei ist keine MindTodo-Datei.')
     } else {
       const marker = db.prepare("SELECT value FROM meta WHERE key = 'app'").get() as { value: string } | undefined
-      if (marker?.value !== APP_MARKER) throw new NotAWikiError('Diese Datei ist keine MindWiki-Datenbank.')
+      if (marker?.value !== APP_MARKER) throw new NotAWikiError('Diese Datei ist keine MindTodo-Datei.')
     }
     if (version > MIGRATIONS.length) {
-      throw new NotAWikiError('Diese Datenbank stammt aus einer neueren MindWiki-Version.')
+      throw new NotAWikiError('Diese Datei stammt aus einer neueren MindTodo-Version.')
     }
 
     // Vor einem Update der Struktur eine Kopie des alten Stands ablegen.

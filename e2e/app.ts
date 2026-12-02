@@ -6,6 +6,9 @@ import path from 'node:path'
 export const shots = path.join(__dirname, '..', 'test-results', 'screens')
 fs.mkdirSync(shots, { recursive: true })
 
+/** Startet MindTodo wie ausgeliefert: ohne Mind Map */
+export const MINDTODO = { MINDTODO_WIKI: '0' }
+
 /** Eigenes Verzeichnis mit Test-Datenbank pro Testdatei. */
 export function makeWorkDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'mindwiki-e2e-'))
@@ -18,14 +21,14 @@ export interface Login {
 
 export const ADMIN: Login = { username: 'admin', password: 'admin' }
 
-/** Meldet sich in der Anmeldemaske an und wartet auf die Mind Map. */
+/** Meldet sich in der Anmeldemaske an und wartet auf die Mind Map – in MindTodo (ohne Mind Map) auf die Aufgaben. */
 export async function login(page: Page, user: Login): Promise<void> {
   const screen = page.locator('.login-screen')
   await expect(screen).toBeVisible()
   await screen.getByLabel('Benutzername').fill(user.username)
   await screen.getByLabel('Passwort').fill(user.password)
   await screen.getByRole('button', { name: 'Anmelden' }).click()
-  await expect(page.locator('.mm-node.depth-0')).toBeVisible()
+  await expect(page.locator('.mm-node.depth-0, .app > .app-main > .tasks-view').first()).toBeVisible()
 }
 
 /**
@@ -45,6 +48,9 @@ export async function launch(
   }
   if (dbName) env.MINDWIKI_DB = path.join(workDir, dbName)
   env.MINDWIKI_USER_DATA = path.join(workDir, 'userData')
+  // Die meisten Tests prüfen die (in MindTodo ausgeblendete) Mind Map: dort eingeblendet.
+  // Tests von MindTodo selbst übergeben MINDTODO: { MINDTODO_WIKI: '0' }.
+  env.MINDTODO_WIKI = '1'
   Object.assign(env, extraEnv)
   const app = await electron.launch({ args: [path.join(__dirname, '..', 'out', 'main', 'index.js')], env })
   const page = await app.firstWindow()

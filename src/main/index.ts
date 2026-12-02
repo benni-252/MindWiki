@@ -2,14 +2,17 @@ import { app, BrowserWindow, dialog, Menu, nativeTheme, protocol, shell, type Me
 import fs from 'node:fs'
 import path from 'node:path'
 import { IMAGE_SCHEME, type MenuAction, type WikiEvent } from '../shared/types'
+import { WIKI_ENABLED } from './features'
 import { registerIpc, tryOpen } from './ipc'
 import { ensureSampleWiki } from './sample'
 import { initUpdater } from './updater'
 import { defaultDbPath, loadSettings, sampleDbPath } from './settings'
 import { closeWiki, currentStore, onWikiChange, peekStore, wikiName } from './wiki'
 
+// Einstellungen bleiben im bisherigen Ordner „MindWiki“, auch nach der Umbenennung in MindTodo: So behalten
+// installierte Versionen beim Update die zuletzt geöffnete Datei, die Anmeldung und gemerkte Proxy-Zugänge.
 // Für automatische Tests: eigene Einstellungen und Datenbank statt der echten.
-if (process.env.MINDWIKI_USER_DATA) app.setPath('userData', process.env.MINDWIKI_USER_DATA)
+app.setPath('userData', process.env.MINDWIKI_USER_DATA || path.join(app.getPath('appData'), 'MindWiki'))
 
 protocol.registerSchemesAsPrivileged([
   { scheme: IMAGE_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }
@@ -29,7 +32,7 @@ function menuAction(action: MenuAction): void {
 }
 
 function updateTitle(): void {
-  win?.setTitle(`${wikiName()} – MindWiki`)
+  win?.setTitle(`${wikiName()} – MindTodo`)
 }
 
 function buildMenu(): void {
@@ -42,17 +45,18 @@ function buildMenu(): void {
     {
       label: 'Datei',
       submenu: [
-        item('Neues Wiki…', 'new-db', 'CmdOrCtrl+N'),
-        item('Wiki öffnen…', 'open-db', 'CmdOrCtrl+O'),
+        item('Neue Datei…', 'new-db', 'CmdOrCtrl+N'),
+        item('Datei öffnen…', 'open-db', 'CmdOrCtrl+O'),
         { type: 'separator' },
         item('Speichern', 'save', 'CmdOrCtrl+S'),
-        item('Artikel als PDF exportieren…', 'export-pdf', 'CmdOrCtrl+P'),
+        ...(WIKI_ENABLED ? [item('Artikel als PDF exportieren…', 'export-pdf', 'CmdOrCtrl+P')] : []),
         { type: 'separator' },
         item('Sicherung erstellen…', 'backup-db', 'CmdOrCtrl+Shift+S'),
         item('Speicherort im Explorer zeigen', 'reveal-db'),
         { type: 'separator' },
-        item('Freigaben…', 'approvals'),
+        ...(WIKI_ENABLED ? [item('Freigaben…', 'approvals')] : []),
         item('Benutzer verwalten…', 'users'),
+        ...(WIKI_ENABLED ? [] : [item('Mind-Map-Daten löschen…', 'purge-wiki')]),
         item('Passwort ändern…', 'change-password'),
         item('Abmelden', 'logout'),
         { type: 'separator' },
@@ -69,23 +73,31 @@ function buildMenu(): void {
         { role: 'copy', label: 'Kopieren' },
         { role: 'paste', label: 'Einfügen' },
         { role: 'selectAll', label: 'Alles auswählen' },
-        { type: 'separator' },
-        item('Suchen…', 'search', 'CmdOrCtrl+K'),
-        item('Letzte Änderungen…', 'changes', 'CmdOrCtrl+Shift+H'),
-        item('Papierkorb', 'trash')
+        ...(WIKI_ENABLED
+          ? [
+              { type: 'separator' as const },
+              item('Suchen…', 'search', 'CmdOrCtrl+K'),
+              item('Letzte Änderungen…', 'changes', 'CmdOrCtrl+Shift+H'),
+              item('Papierkorb', 'trash')
+            ]
+          : [])
       ]
     },
     {
       label: 'Ansicht',
       submenu: [
-        item('Mind Map', 'show-map', 'CmdOrCtrl+1'),
-        item('Aufgaben', 'show-tasks', 'CmdOrCtrl+2'),
-        { type: 'separator' },
-        item('Ganze Mind Map zeigen', 'fit', 'CmdOrCtrl+0'),
-        item('Querverweise ein/aus', 'toggle-links', 'CmdOrCtrl+L'),
-        item('Mind Map automatisch anordnen', 'auto-layout'),
-        item('Störungen und Auswirkungen…', 'outages'),
-        { type: 'separator' },
+        ...(WIKI_ENABLED
+          ? [
+              item('Mind Map', 'show-map', 'CmdOrCtrl+1'),
+              item('Aufgaben', 'show-tasks', 'CmdOrCtrl+2'),
+              { type: 'separator' as const },
+              item('Ganze Mind Map zeigen', 'fit', 'CmdOrCtrl+0'),
+              item('Querverweise ein/aus', 'toggle-links', 'CmdOrCtrl+L'),
+              item('Mind Map automatisch anordnen', 'auto-layout'),
+              item('Störungen und Auswirkungen…', 'outages'),
+              { type: 'separator' as const }
+            ]
+          : []),
         { role: 'zoomIn', label: 'Schrift größer', accelerator: 'CmdOrCtrl+=' },
         { role: 'zoomOut', label: 'Schrift kleiner' },
         { role: 'resetZoom', label: 'Schriftgröße zurücksetzen', accelerator: 'CmdOrCtrl+Shift+0' },
@@ -98,10 +110,10 @@ function buildMenu(): void {
       label: 'Hilfe',
       submenu: [
         item('Tastaturkürzel', 'shortcuts', 'F1'),
-        item('Beispiel-Wiki öffnen', 'sample-db'),
+        item('Beispiel öffnen', 'sample-db'),
         item('Nach Updates suchen…', 'check-updates'),
         { type: 'separator' },
-        item('Über MindWiki', 'about')
+        item('Über MindTodo', 'about')
       ]
     }
   ]
@@ -134,7 +146,7 @@ function createWindow(): void {
     minWidth: 800,
     minHeight: 500,
     show: false,
-    title: `${wikiName()} – MindWiki`,
+    title: `${wikiName()} – MindTodo`,
     // Im fertigen Programm kommt das Symbol aus der .exe
     icon: app.isPackaged ? undefined : path.join(app.getAppPath(), 'build', 'icon.png'),
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#16181d' : '#f6f7f9',
@@ -147,7 +159,7 @@ function createWindow(): void {
   })
 
   win.once('ready-to-show', () => win?.show())
-  // Der Fenstertitel zeigt den Wiki-Namen, nicht den <title> der Seite.
+  // Der Fenstertitel zeigt den Dateinamen, nicht den <title> der Seite.
   win.on('page-title-updated', (event) => event.preventDefault())
 
   // Externe Links im Standardbrowser öffnen, innerhalb der App nie wegnavigieren.
@@ -174,10 +186,14 @@ function createWindow(): void {
     win = null
   })
 
+  // Die Oberfläche erfährt über „?wiki=1“, ob die Mind Map eingeblendet ist (src/renderer/src/features.ts)
+  const query: Record<string, string> = WIKI_ENABLED ? { wiki: '1' } : {}
   if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
-    void win.loadURL(process.env.ELECTRON_RENDERER_URL)
+    const url = new URL(process.env.ELECTRON_RENDERER_URL)
+    for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value)
+    void win.loadURL(url.toString())
   } else {
-    void win.loadFile(path.join(__dirname, '../renderer/index.html'))
+    void win.loadFile(path.join(__dirname, '../renderer/index.html'), { query })
   }
 }
 
@@ -192,7 +208,7 @@ function openInitialWiki(): boolean {
     try {
       if (tryOpen(null, ensureSampleWiki(sampleDbPath()))) return true
     } catch (err) {
-      console.error('Beispiel-Wiki konnte nicht angelegt werden', err)
+      console.error('Beispiel konnte nicht angelegt werden', err)
     }
   }
   return tryOpen(null, defaultDbPath())
@@ -232,7 +248,7 @@ if (!app.requestSingleInstanceLock()) {
     })
 
     if (!openInitialWiki()) {
-      dialog.showErrorBox('MindWiki', 'Es konnte keine Wiki-Datenbank geöffnet oder angelegt werden.')
+      dialog.showErrorBox('MindTodo', 'Es konnte keine MindTodo-Datei geöffnet oder angelegt werden.')
       app.quit()
       return
     }

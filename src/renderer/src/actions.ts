@@ -1,10 +1,54 @@
 import type { MenuAction } from '../../shared/types'
 import { errorMessage, flushPending, wiki } from './api'
+import { WIKI } from './features'
 import { useWiki } from './store'
+
+/** Aktionen, die es nur mit eingeblendeter Mind Map gibt (sonst passiert nichts, auch nicht per Tastenkürzel) */
+const WIKI_ACTIONS = new Set<MenuAction>([
+  'search',
+  'trash',
+  'outages',
+  'changes',
+  'approvals',
+  'export-pdf',
+  'auto-layout',
+  'toggle-links',
+  'fit',
+  'show-map'
+])
+
+/** Nur Admin: Sicherung anlegen, dann alle Mind-Map-Daten aus der Datei löschen (die Aufgaben bleiben). */
+async function purgeWikiData(): Promise<void> {
+  const s = useWiki.getState()
+  if (!s.can('admin')) {
+    if (s.session) s.toast('Nur der Admin kann die Mind-Map-Daten löschen.', 'error')
+    return
+  }
+  if (!s.dbInfo?.hasWikiData) {
+    s.toast('In dieser Datei gibt es keine Mind-Map-Daten mehr.')
+    return
+  }
+  const ok = await s.confirm({
+    title: 'Mind-Map-Daten löschen?',
+    message:
+      'Alle Artikel der früheren Mind Map – mit Abläufen, Steckbriefen, Anhängen, Bildern, Verlauf und Papierkorb – werden ' +
+      'endgültig aus der Datei gelöscht. Die Aufgaben bleiben vollständig erhalten, nur ihre Verknüpfung zu Artikeln fällt weg. ' +
+      'Vorher wird eine Sicherung im Ordner „Sicherungen“ neben der Datei angelegt. ' +
+      'Wer die Datei noch mit MindWiki öffnet, sieht danach eine leere Mind Map.',
+    confirmLabel: 'Endgültig löschen',
+    danger: true
+  })
+  if (!ok) return
+  await flushPending()
+  const result = await wiki.purgeWikiData()
+  await useWiki.getState().loadAll()
+  s.toast(`Mind-Map-Daten gelöscht (${result.articles} Artikel). Sicherung: ${result.backup}`)
+}
 
 /** Menü- und Knopfaktionen, die nicht an einen einzelnen Artikel gebunden sind. */
 export async function runAction(action: MenuAction): Promise<void> {
   const s = useWiki.getState()
+  if (!WIKI && WIKI_ACTIONS.has(action)) return
   try {
     switch (action) {
       case 'new-db':
@@ -16,7 +60,7 @@ export async function runAction(action: MenuAction): Promise<void> {
         if (switched) {
           await useWiki.getState().loadAll()
           const info = useWiki.getState().dbInfo
-          s.toast(`Wiki „${info?.name ?? ''}“ geöffnet.`)
+          s.toast(`„${info?.name ?? ''}“ geöffnet.`)
         }
         break
       }
@@ -28,6 +72,9 @@ export async function runAction(action: MenuAction): Promise<void> {
       }
       case 'reveal-db':
         await wiki.revealDb()
+        break
+      case 'purge-wiki':
+        await purgeWikiData()
         break
       case 'search':
       case 'trash':

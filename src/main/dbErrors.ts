@@ -13,7 +13,7 @@ const SQLITE_CANTOPEN = 14
 const SQLITE_NOTADB = 26
 
 export const UNREACHABLE =
-  'Die Wiki-Datei ist gerade nicht erreichbar – ist das Netzlaufwerk getrennt oder die Verbindung unterbrochen?'
+  'Die MindTodo-Datei ist gerade nicht erreichbar – ist das Netzlaufwerk getrennt oder die Verbindung unterbrochen?'
 
 /** Übersetzt SQLite-Fehler in eine WikiError mit deutschem Text; andere Fehler bleiben, wie sie sind. */
 export function friendlyDbError(err: unknown): unknown {
@@ -24,18 +24,18 @@ export function friendlyDbError(err: unknown): unknown {
     case SQLITE_BUSY:
     case SQLITE_LOCKED:
       return new WikiError(
-        'Die Wiki-Datei ist gerade gesperrt oder nicht erreichbar – vielleicht speichert gerade jemand anderes, oder das Netzlaufwerk hängt.'
+        'Die MindTodo-Datei ist gerade gesperrt oder nicht erreichbar – vielleicht speichert gerade jemand anderes, oder das Netzlaufwerk hängt.'
       )
     case SQLITE_IOERR:
     case SQLITE_CANTOPEN:
       return new WikiError(UNREACHABLE)
     case SQLITE_READONLY:
-      return new WikiError('Die Wiki-Datei ist schreibgeschützt – es fehlen die Rechte zum Speichern.')
+      return new WikiError('Die MindTodo-Datei ist schreibgeschützt – es fehlen die Rechte zum Speichern.')
     case SQLITE_FULL:
-      return new WikiError('Auf dem Laufwerk der Wiki-Datei ist kein Platz mehr.')
+      return new WikiError('Auf dem Laufwerk der MindTodo-Datei ist kein Platz mehr.')
     case SQLITE_CORRUPT:
     case SQLITE_NOTADB:
-      return new WikiError('Die Wiki-Datei ist beschädigt. Öffne eine Sicherung (Ordner „Sicherungen“ neben der Datei).')
+      return new WikiError('Die MindTodo-Datei ist beschädigt. Öffne eine Sicherung (Ordner „Sicherungen“ neben der Datei).')
     default:
       return err
   }

@@ -198,7 +198,7 @@ export function Editor({
       onStatus('error')
       if (failures.current === 0) {
         s.toast(
-          `Speichern nicht möglich: ${errorMessage(err)} Dein Text ist auf diesem Rechner aufgehoben, MindWiki versucht es weiter.`,
+          `Speichern nicht möglich: ${errorMessage(err)} Dein Text ist auf diesem Rechner aufgehoben, MindTodo versucht es weiter.`,
           'error'
         )
       }

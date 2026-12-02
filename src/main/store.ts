@@ -162,6 +162,48 @@ export class WikiStore {
 
   // ---------- Freigaben ----------
 
+  // ---------- Mind-Map-Daten (MindTodo zeigt nur die Aufgaben) ----------
+
+  /** Gibt es Mind-Map-Daten: Artikel außer der Wurzel, Text, Abläufe, Steckbriefe, Anhänge, Bilder oder Verlauf? */
+  hasWikiData(): boolean {
+    const row = this.get<{ n: number }>(
+      `SELECT (SELECT COUNT(*) FROM articles WHERE id <> ?)
+            + (SELECT COUNT(*) FROM articles WHERE id = ? AND content_text <> '')
+            + (SELECT COUNT(*) FROM checklists) + (SELECT COUNT(*) FROM article_fields)
+            + (SELECT COUNT(*) FROM attachments) + (SELECT COUNT(*) FROM images)
+            + (SELECT COUNT(*) FROM changes) AS n`,
+      this.rootId(),
+      this.rootId()
+    )
+    return (row?.n ?? 0) > 0
+  }
+
+  /**
+   * Löscht alle Mind-Map-Daten endgültig: Artikel (die Wurzel bleibt leer stehen), Entwürfe, Papierkorb,
+   * Abläufe, Steckbriefe, Querverweise, Abhängigkeiten, Anhänge, Bilder, Verlauf und die freie Anordnung.
+   * Aufgaben, Benutzer und Einstellungen bleiben; Verknüpfungen von Aufgaben zu Artikeln fallen weg.
+   * Liefert die Zahl der gelöschten Artikel (ohne Entwürfe).
+   */
+  purgeWikiData(): number {
+    const root = this.rootId()
+    const articles = this.get<{ n: number }>('SELECT COUNT(*) AS n FROM articles WHERE id <> ? AND draft_of IS NULL', root)?.n ?? 0
+    this.tx(() => {
+      this.run('UPDATE tasks SET article_id = NULL WHERE article_id IS NOT NULL')
+      // ON DELETE CASCADE nimmt Unterartikel, Entwürfe und alles, was an ihnen hängt, mit
+      this.run('DELETE FROM articles WHERE id <> ?', root)
+      for (const table of ['links', 'dependencies', 'checklists', 'article_fields', 'attachments', 'changes', 'article_layout', 'images']) {
+        this.run(`DELETE FROM ${table}`)
+      }
+      this.run(
+        `UPDATE articles SET content = NULL, content_text = '', color = NULL, icon = NULL, collapsed = 0,
+                outage_since = NULL, outage_note = NULL WHERE id = ?`,
+        root
+      )
+      this.cleanupFiles()
+    })
+    return articles
+  }
+
   /** Das mitgelieferte Beispiel-Wiki? */
   isSample(): boolean {
     return this.get<{ value: string }>("SELECT value FROM meta WHERE key = 'sample'")?.value === '1'
