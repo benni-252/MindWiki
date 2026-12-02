@@ -92,6 +92,10 @@ describe('Beispiel-Wiki', () => {
       const tasks = todo.tasks.getTaskBoard().tasks
       expect(tasks.length).toBeGreaterThan(5)
       expect(tasks.every((t) => t.articleId === null)).toBe(true)
+      // Zeigt beide Begründungen: gelöste Punkte und einen, der wartet
+      const items = tasks.flatMap((t) => t.checklist)
+      expect(items.filter((c) => c.checked && c.solution).length).toBe(2)
+      expect(items.filter((c) => c.waiting).map((c) => c.text)).toEqual(['Telefon einrichten'])
       todo.db.close()
 
       const wiki = new WikiStore(openDatabase(ensureSampleWiki(path.join(dir, 'Beispiel-Wiki.db'), true), 'x'))

@@ -63,7 +63,9 @@ export const TASK_LIMITS = {
   checkItem: 500,
   comment: 5_000,
   /** Wie ein Punkt der Checkliste gelöst wurde */
-  solution: 2_000
+  solution: 2_000,
+  /** Worauf ein Punkt der Checkliste wartet */
+  waiting: 2_000
 } as const
 
 export const isTaskProgress = (v: unknown): v is TaskProgress => PROGRESS_ORDER.includes(v as TaskProgress)

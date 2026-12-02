@@ -249,7 +249,11 @@ export const OPTIONAL_COLUMNS: [table: string, column: string, definition: strin
   ['tasks', 'ask_solution', 'INTEGER NOT NULL DEFAULT 0'],
   ['task_checklist', 'solution', 'TEXT'],
   ['task_checklist', 'checked_by', 'TEXT'],
-  ['task_checklist', 'checked_at', 'TEXT']
+  ['task_checklist', 'checked_at', 'TEXT'],
+  // Punkt wartet auf etwas: Begründung, wer, seit wann (waiting_at gesetzt = wartet)
+  ['task_checklist', 'waiting_reason', 'TEXT'],
+  ['task_checklist', 'waiting_by', 'TEXT'],
+  ['task_checklist', 'waiting_at', 'TEXT']
 ]
 
 function addOptionalColumns(db: DatabaseSync): void {

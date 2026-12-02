@@ -2,6 +2,21 @@
 
 Jeder Abschnitt wird automatisch zur Beschreibung des Releases dieser Version (siehe `.github/workflows/windows-build.yml`).
 
+## 2.2.0
+
+**Neu: Punkte der Checkliste auf Warten setzen**
+- Neben dem Abhaken gibt es für jeden Punkt eine zweite Möglichkeit: **Auf Warten setzen** – in den Details über die Sanduhr, die beim Darüberfahren erscheint.
+- Dafür ist immer eine Begründung nötig: MindTodo fragt „Worauf wird gewartet?“, ohne Text geht es nicht.
+- Die Begründung steht danach orange unter dem Punkt, mit „Wartet seit …“ und dem Namen. Auf der Karte zeigen eine Sanduhr am Punkt und eine Sanduhr mit Anzahl unten, dass etwas wartet; die Begründung erscheint beim Darüberfahren mit der Maus. Die Suche findet sie auch.
+- Ein Klick auf „Wartet“ beendet das Warten, Abhaken ebenso (mit Lösung, wenn die Aufgabe danach fragt).
+- Auf Warten setzen öffnet einen abgehakten Punkt wieder; die letzte Begründung ist beim nächsten Mal vorgeschlagen.
+
+**Download**
+- `MindTodo-Setup-2.2.0.exe` – Installer (mit automatischen Updates)
+- `MindTodo-2.2.0-portable.exe` – ohne Installation starten
+
+MindTodo ergänzt die Datei beim Öffnen um drei weitere Spalten. Ältere Versionen öffnen sie weiter, zeigen aber nicht, dass ein Punkt wartet; hakt man ihn dort ab, ist das Warten beendet.
+
 ## 2.1.0
 
 **Neu: Beim Abhaken nach der Lösung fragen**

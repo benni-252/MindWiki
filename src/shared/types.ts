@@ -308,6 +308,13 @@ export interface TaskCheckItem {
   /** Wer wann abgehakt hat (null, solange offen) */
   checkedBy: string | null
   checkedAt: string | null
+  /** Wartet auf etwas (nur offene Punkte); die Begründung ist Pflicht */
+  waiting: boolean
+  /** Worauf gewartet wird; bleibt nach dem Warten als Vorschlag stehen */
+  waitingReason: string | null
+  /** Wer wann auf Warten gesetzt hat (null, solange nicht gewartet wird) */
+  waitingBy: string | null
+  waitingAt: string | null
 }
 
 export interface Task {
@@ -422,6 +429,8 @@ export interface TaskRpc {
   updateTaskCheckItem(id: number, text: string): void
   /** Abhaken; `solution`: wie es gelöst wurde (Pflicht, wenn die Aufgabe danach fragt) */
   setTaskCheckItemChecked(id: number, checked: boolean, solution?: string | null): void
+  /** Auf Warten setzen (Begründung Pflicht, ein abgehakter Punkt wird dabei wieder offen) – null beendet das Warten */
+  setTaskCheckItemWaiting(id: number, reason: string | null): void
   deleteTaskCheckItem(id: number): void
   moveTaskCheckItem(id: number, direction: -1 | 1): void
   /** Neueste zuerst */
@@ -454,6 +463,7 @@ export const TASK_METHODS = [
   'addTaskCheckItem',
   'updateTaskCheckItem',
   'setTaskCheckItemChecked',
+  'setTaskCheckItemWaiting',
   'deleteTaskCheckItem',
   'moveTaskCheckItem',
   'getTaskComments',

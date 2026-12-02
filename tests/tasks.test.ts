@@ -375,6 +375,42 @@ describe('Aufgaben in der Wiki-Datei', () => {
     expect(() => store.tasks.updateTask(id, { askSolution: 'ja' as never })).toThrow(WikiError)
   })
 
+  it('setzt Punkte mit Begründung auf Warten; Abhaken oder Beenden hebt das auf', () => {
+    const id = store.tasks.createTask(null, 'Arbeitsplatz einrichten')
+    const phone = store.tasks.addTaskCheckItem(id, 'Telefon einrichten')
+    const item = () => task(id).checklist[0]
+    expect(item()).toMatchObject({ waiting: false, waitingReason: null, waitingBy: null, waitingAt: null })
+
+    // Ohne Begründung geht es nicht
+    expect(() => store.tasks.setTaskCheckItemWaiting(phone, '  ')).toThrow(/worauf gewartet wird/)
+    expect(() => store.tasks.setTaskCheckItemWaiting(phone, 'x'.repeat(2001))).toThrow(/zu lang/)
+    expect(() => store.tasks.setTaskCheckItemWaiting(999, 'egal')).toThrow(/Punkt/)
+
+    store.author = 'Ben'
+    store.tasks.setTaskCheckItemWaiting(phone, '  Telefon ist bestellt, kommt Donnerstag.  ')
+    expect(item()).toMatchObject({ checked: false, waiting: true, waitingReason: 'Telefon ist bestellt, kommt Donnerstag.', waitingBy: 'Ben' })
+    expect(item().waitingAt).toBeTruthy()
+
+    // Warten beenden: offen, Begründung bleibt als Vorschlag
+    store.tasks.setTaskCheckItemWaiting(phone, null)
+    expect(item()).toMatchObject({ waiting: false, waitingReason: 'Telefon ist bestellt, kommt Donnerstag.', waitingBy: null, waitingAt: null })
+
+    // Abhaken beendet das Warten …
+    store.tasks.setTaskCheckItemWaiting(phone, 'Telefon ist bestellt, kommt Donnerstag.')
+    store.tasks.setTaskCheckItemChecked(phone, true)
+    expect(item()).toMatchObject({ checked: true, waiting: false, waitingBy: null })
+    // … und auf Warten setzen öffnet einen abgehakten Punkt wieder
+    store.tasks.setTaskCheckItemWaiting(phone, 'Falsches Modell geliefert, Umtausch läuft.')
+    expect(item()).toMatchObject({ checked: false, checkedBy: null, waiting: true, waitingReason: 'Falsches Modell geliefert, Umtausch läuft.' })
+
+    // Eine Kopie wartet nicht
+    expect(task(store.tasks.copyTask(id)).checklist[0]).toMatchObject({ waiting: false, waitingReason: null })
+
+    // Hakt eine ältere Version ab (sie kennt das Warten nicht), gilt der Punkt als erledigt, nicht als wartend
+    store.db.prepare('UPDATE task_checklist SET checked = 1 WHERE id = ?').run(phone)
+    expect(item()).toMatchObject({ checked: true, waiting: false, waitingBy: null, waitingAt: null })
+  })
+
   it('ergänzt die neuen Spalten in vorhandenen Dateien, ohne Daten zu verlieren', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mindwiki-tasks-'))
     const file = path.join(dir, 'Alt.db')
@@ -383,7 +419,16 @@ describe('Aufgaben in der Wiki-Datei', () => {
       const old = new WikiStore(openDatabase(file, 'Team'), 'Anna')
       const id = old.tasks.createTask(null, 'Alte Aufgabe')
       old.tasks.setTaskCheckItemChecked(old.tasks.addTaskCheckItem(id, 'Erledigter Punkt'), true)
-      for (const [table, column] of [['tasks', 'ask_solution'], ['task_checklist', 'solution'], ['task_checklist', 'checked_by'], ['task_checklist', 'checked_at']]) {
+      const added = [
+        ['tasks', 'ask_solution'],
+        ['task_checklist', 'solution'],
+        ['task_checklist', 'checked_by'],
+        ['task_checklist', 'checked_at'],
+        ['task_checklist', 'waiting_reason'],
+        ['task_checklist', 'waiting_by'],
+        ['task_checklist', 'waiting_at']
+      ]
+      for (const [table, column] of added) {
         old.db.exec(`ALTER TABLE ${table} DROP COLUMN ${column}`)
       }
       old.db.close()
@@ -391,8 +436,11 @@ describe('Aufgaben in der Wiki-Datei', () => {
       const again = new WikiStore(openDatabase(file, 'Team'), 'Anna')
       const [t] = again.tasks.getTaskBoard().tasks
       expect(t).toMatchObject({ title: 'Alte Aufgabe', askSolution: false })
-      expect(t.checklist).toEqual([expect.objectContaining({ text: 'Erledigter Punkt', checked: true, solution: null, checkedBy: null })])
+      expect(t.checklist).toEqual([
+        expect.objectContaining({ text: 'Erledigter Punkt', checked: true, solution: null, checkedBy: null, waiting: false })
+      ])
       again.tasks.updateTask(t.id, { askSolution: true })
+      again.tasks.setTaskCheckItemWaiting(t.checklist[0].id, 'Geht jetzt auch')
       expect(again.db.prepare('PRAGMA user_version').get()).toEqual({ user_version: MIGRATIONS.length })
       again.db.close()
     } finally {

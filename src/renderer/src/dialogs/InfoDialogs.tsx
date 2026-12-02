@@ -24,7 +24,7 @@ const ALL_SHORTCUTS: [string, string, boolean?][] = [
   ['Rechtsklick / Umschalt+F10', 'Kontextmenü: Status, Fälligkeit, Zuweisen, Datei anhängen, Löschen'],
   ['Entf', 'Ausgewählte Karte löschen'],
   ['h / m / n im Datumsfeld', 'Heute / morgen / Freitag nächste Woche'],
-  ['Strg+Enter', 'Kommentar senden, Lösung beim Abhaken bestätigen'],
+  ['Strg+Enter', 'Kommentar senden, Lösung oder Begründung bestätigen'],
   ['Ziehen einer Karte', 'In anderen Bucket / andere Spalte (nach „Erledigt“: abgehakt)'],
   ['Datei auf eine Karte ziehen', 'An die Aufgabe anhängen'],
   ['Allgemein', ''],

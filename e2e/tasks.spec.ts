@@ -727,3 +727,94 @@ test('Checkliste: beim Abhaken nach der Lösung fragen und sie später nachlesen
   }
 })
 
+test('Checkliste: Punkt mit Begründung auf Warten setzen', async () => {
+  const dir = makeWorkDir()
+  const file = path.join(dir, 'Warten.db')
+  const saved = () => {
+    const store = new WikiStore(openDatabase(file, 'Team'), 'test')
+    try {
+      return store.tasks.getTaskBoard().tasks[0].checklist
+    } finally {
+      store.db.close()
+    }
+  }
+  try {
+    const setup = new WikiStore(openDatabase(file, 'Team'), 'admin')
+    const id = setup.tasks.createTask(setup.tasks.createBucket('Zu erledigen'), 'Arbeitsplatz einrichten')
+    setup.tasks.addTaskCheckItem(id, 'Notebook installieren')
+    setup.tasks.addTaskCheckItem(id, 'Telefon einrichten')
+    setup.tasks.updateTask(id, { preview: 'checklist' })
+    setup.db.close()
+
+    const { app, page } = await launch(dir, 'Warten.db', MINDTODO)
+    running = app
+    const desk = card(page, 'Arbeitsplatz einrichten')
+    await desk.locator('.task-title').click()
+    const details = page.locator('.task-modal')
+    const row = details.locator('.td-check', { has: page.getByLabel('Telefon einrichten erledigt') })
+    const ask = page.getByRole('dialog', { name: 'Worauf wird gewartet?' })
+    const reason = details.getByLabel('Wartet: Telefon einrichten')
+
+    // Ohne Begründung geht es nicht; Abbrechen ändert nichts
+    await row.hover()
+    await details.getByRole('button', { name: 'Telefon einrichten auf Warten setzen' }).click()
+    await expect(ask).toContainText('Telefon einrichten')
+    await expect(ask.getByRole('button', { name: 'Auf Warten setzen' })).toBeDisabled()
+    await ask.getByRole('button', { name: 'Abbrechen' }).click()
+    await expect(reason).toHaveCount(0)
+
+    // Mit Begründung: wartet, die Begründung steht unter dem Punkt
+    await row.hover()
+    await details.getByRole('button', { name: 'Telefon einrichten auf Warten setzen' }).click()
+    await ask.getByLabel('Begründung').fill('Telefon ist bestellt – Lieferung kommt Donnerstag.')
+    await ask.getByRole('button', { name: 'Auf Warten setzen' }).click()
+    await expect(ask).toHaveCount(0)
+    await expect(reason).toContainText('Telefon ist bestellt – Lieferung kommt Donnerstag.')
+    await expect(reason).toContainText('Wartet seit')
+    await expect(reason).toContainText('admin')
+    await expect(details.getByRole('button', { name: 'Telefon einrichten: Warten beenden' })).toHaveText('Wartet')
+    await expect
+      .poll(() => saved()[1])
+      .toMatchObject({ waiting: true, waitingReason: 'Telefon ist bestellt – Lieferung kommt Donnerstag.', waitingBy: 'admin' })
+    await page.mouse.move(10, 10)
+    await page.waitForTimeout(200)
+    await page.screenshot({ path: path.join(shots, 'checkliste-warten.png') })
+    await details.getByRole('button', { name: 'Fertig' }).click()
+
+    // Auf der Karte: Sanduhr mit Anzahl, Begründung im Tooltip; die Suche findet sie
+    await expect(desk.getByTitle('1 Punkt wartet')).toHaveText('1')
+    await expect(desk.locator('.task-preview-checklist label', { hasText: 'Telefon einrichten' })).toHaveAttribute(
+      'title',
+      'Wartet: Telefon ist bestellt – Lieferung kommt Donnerstag.'
+    )
+    await page.getByLabel('Aufgaben filtern').fill('lieferung')
+    await expect(page.locator('.task-card')).toHaveCount(1)
+    await page.getByLabel('Aufgaben filtern').fill('')
+
+    // Abhaken beendet das Warten
+    await desk.locator('.task-preview-checklist label', { hasText: 'Telefon einrichten' }).locator('input').click()
+    await expect.poll(() => saved()[1]).toMatchObject({ checked: true, waiting: false })
+    await expect(desk.getByTitle('1 Punkt wartet')).toHaveCount(0)
+
+    // Erneut auf Warten setzen öffnet den Punkt wieder – die alte Begründung ist vorgeschlagen
+    await desk.locator('.task-title').click()
+    await row.hover()
+    await details.getByRole('button', { name: 'Telefon einrichten auf Warten setzen' }).click()
+    await expect(ask.getByLabel('Begründung')).toHaveValue('Telefon ist bestellt – Lieferung kommt Donnerstag.')
+    await ask.getByLabel('Begründung').fill('Falsches Modell geliefert, Umtausch läuft.')
+    await ask.getByLabel('Begründung').press('Control+Enter')
+    await expect(details.getByLabel('Telefon einrichten erledigt')).not.toBeChecked()
+    await expect(reason).toContainText('Falsches Modell geliefert, Umtausch läuft.')
+
+    // Warten beenden: ohne Nachfrage, wieder offen
+    await details.getByRole('button', { name: 'Telefon einrichten: Warten beenden' }).click()
+    await expect(reason).toHaveCount(0)
+    await expect.poll(() => saved()[1]).toMatchObject({ checked: false, waiting: false })
+    await expect(page.locator('.toast.error')).toHaveCount(0)
+    await app.close()
+    running = null
+  } finally {
+    removeDir(dir)
+  }
+})
+
