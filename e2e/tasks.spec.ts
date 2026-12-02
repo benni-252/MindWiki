@@ -4,7 +4,7 @@ import path from 'node:path'
 import { openDatabase } from '../src/main/db'
 import { WikiStore } from '../src/main/store'
 import { addDays, nextWeekFriday, todayString } from '../src/renderer/src/tasks/dates'
-import { dropFiles, launch, login, makeWorkDir, removeDir, shots } from './app'
+import { dropFiles, launch, login, makeWorkDir, MINDTODO, removeDir, shots } from './app'
 
 const workDir = makeWorkDir()
 const dbFile = path.join(workDir, 'Team.db')
@@ -220,10 +220,10 @@ test('Aufgaben wie im Planner: Buckets, Karten, Details, Ziehen, Gruppieren, Fil
   running = null
 })
 
-test('Beispiel-Aufgaben im Beispiel-Wiki (Bild für die Anleitung)', async () => {
+test('Beispiel-Aufgaben in MindTodo (Bild für die Anleitung)', async () => {
   const sampleDir = makeWorkDir()
   try {
-    const { app, page } = await launch(sampleDir, null, { MINDWIKI_DOCUMENTS: path.join(sampleDir, 'Dokumente') }, null)
+    const { app, page } = await launch(sampleDir, null, { ...MINDTODO, MINDWIKI_DOCUMENTS: path.join(sampleDir, 'Dokumente') }, null)
     running = app
     await login(page, { username: 'Anna', password: 'demo' })
     // Anna hat drei offene Aufgaben, eine davon überfällig
@@ -378,7 +378,7 @@ test('Kürzel in Datumsfeldern: h = heute, m = morgen, n = Freitag nächste Woch
   }
   const today = todayString()
 
-  const { app, page } = await launch(workDir, 'Datum.db')
+  const { app, page } = await launch(workDir, 'Datum.db', MINDTODO)
   running = app
   await page.getByRole('button', { name: 'Aufgaben', exact: true }).click()
 
@@ -450,7 +450,7 @@ test('Anhänge an Aufgaben; Karten im Bucket „Erledigt“ sind erledigt', asyn
       s.tasks.createTask(todo, 'Toner bestellen')
       s.tasks.createTask(todo, 'Drucker tauschen')
     })
-    const { app, page } = await launch(dir, 'Anhaenge.db')
+    const { app, page } = await launch(dir, 'Anhaenge.db', MINDTODO)
     running = app
     const toast = (text: string | RegExp) => page.locator('.toast', { hasText: text })
     await page.keyboard.press('Control+2')
@@ -551,6 +551,87 @@ test('Anhänge an Aufgaben; Karten im Bucket „Erledigt“ sind erledigt', asyn
     await expect(page.locator('.toast.error', { hasNotText: 'treiber.exe' })).toHaveCount(0)
     await app.close()
     running = null
+  } finally {
+    removeDir(dir)
+  }
+})
+
+test('MindTodo: nur die Aufgaben; Admin löscht die Mind-Map-Daten, die Aufgaben bleiben', async () => {
+  const dir = makeWorkDir()
+  try {
+    // Wie nach dem Update von MindWiki: Datei im bisherigen Ordner „MindWiki“, noch keine Einstellungen
+    const documents = path.join(dir, 'Dokumente')
+    const file = path.join(documents, 'MindWiki', 'Wiki.db')
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    const setup = new WikiStore(openDatabase(file, 'Team'), 'admin')
+    const server = setup.createArticle(setup.rootId(), 'SRV-SQL01')
+    setup.addAttachment(server, 'Handbuch.pdf', new TextEncoder().encode('%PDF Handbuch'))
+    setup.tasks.createTask(setup.tasks.createBucket('Zu erledigen'), 'Laufwerk vergrößern', { articleId: server })
+    setup.db.close()
+
+    const { app, page } = await launch(dir, null, { ...MINDTODO, MINDWIKI_DOCUMENTS: documents })
+    running = app
+
+    // Nur der Reiter „Aufgaben“ – keine Mind Map, keine Suche, kein Verlauf, kein Papierkorb
+    await expect(page.locator('.tasks-view')).toBeVisible()
+    await expect(page.locator('.view-tab')).toHaveCount(1)
+    await expect(page.locator('.view-tab')).toContainText('Aufgaben')
+    await expect(page.locator('.mm-wrapper, .search-trigger, .panel')).toHaveCount(0)
+    await expect(page.getByTitle('Papierkorb')).toHaveCount(0)
+    await expect(page.locator('.brand-text strong')).toHaveText('MindTodo')
+    expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getTitle())).toBe('Wiki – MindTodo')
+    const menu = await app.evaluate(({ Menu }) =>
+      Menu.getApplicationMenu()!.items.flatMap((i) => (i.submenu?.items ?? []).map((x) => x.label))
+    )
+    expect(menu).toEqual(expect.arrayContaining(['Neue Datei…', 'Datei öffnen…', 'Mind-Map-Daten löschen…', 'Über MindTodo']))
+    for (const gone of ['Mind Map', 'Suchen…', 'Papierkorb', 'Freigaben…', 'Artikel als PDF exportieren…']) {
+      expect(menu).not.toContain(gone)
+    }
+    // Kürzel der Mind Map tun nichts
+    await page.keyboard.press('Control+k')
+    await page.keyboard.press('Control+1')
+    await expect(page.locator('.tasks-view')).toBeVisible()
+    await expect(page.locator('.modal')).toHaveCount(0)
+
+    // Die Karte zeigt keinen Artikel, die Details keine Verknüpfung
+    const task = card(page, 'Laufwerk vergrößern')
+    await expect(task.locator('.task-article')).toHaveCount(0)
+    await task.locator('.task-title').click()
+    await expect(page.locator('.task-modal')).toBeVisible()
+    await expect(page.locator('.task-modal')).not.toContainText('Wiki-Artikel')
+    await page.locator('.task-modal').getByRole('button', { name: 'Fertig' }).click()
+
+    // Admin: Mind-Map-Daten löschen – mit Nachfrage, vorher Sicherung
+    await page.locator('.user-chip').click()
+    await page.getByRole('button', { name: 'Mind-Map-Daten löschen…' }).click()
+    const ask = page.getByRole('dialog', { name: 'Mind-Map-Daten löschen?' })
+    await expect(ask).toContainText('Die Aufgaben bleiben vollständig erhalten')
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: path.join(shots, 'mindtodo-loeschen.png') })
+    await ask.getByRole('button', { name: 'Endgültig löschen' }).click()
+    await expect(page.locator('.toast', { hasText: 'Mind-Map-Daten gelöscht (1 Artikel)' })).toBeVisible()
+    await expect(task).toBeVisible()
+    // Danach gibt es nichts mehr zu löschen: Menüpunkt weg
+    await page.locator('.user-chip').click()
+    await expect(page.locator('.user-menu').getByRole('button', { name: 'Passwort ändern' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Mind-Map-Daten löschen…' })).toHaveCount(0)
+    await expect(page.locator('.toast.error')).toHaveCount(0)
+    await app.close()
+    running = null
+
+    // In der Datei: Aufgabe vollständig da (ohne Artikel), Mind Map leer; die Sicherung hat noch alles
+    const after = new WikiStore(openDatabase(file, 'x'), 'test')
+    expect(after.tasks.getTaskBoard().tasks.map((t) => [t.title, t.articleId])).toEqual([['Laufwerk vergrößern', null]])
+    expect(after.getTree().articles).toHaveLength(1)
+    expect(after.hasWikiData()).toBe(false)
+    after.db.close()
+    const backupDir = path.join(path.dirname(file), 'Sicherungen')
+    const backups = fs.readdirSync(backupDir).filter((f) => f.includes('vor-Mind-Map-Loeschen'))
+    expect(backups).toHaveLength(1)
+    const before = new WikiStore(openDatabase(path.join(backupDir, backups[0]), 'x'), 'test')
+    expect(before.getTree().articles.map((a) => a.title)).toContain('SRV-SQL01')
+    expect(before.getAttachments(server).map((a) => a.name)).toEqual(['Handbuch.pdf'])
+    before.db.close()
   } finally {
     removeDir(dir)
   }

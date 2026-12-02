@@ -26,15 +26,23 @@ export function saveSettings(patch: Partial<Settings>): void {
   fs.writeFileSync(file(), JSON.stringify(next, null, 2), 'utf8')
 }
 
-/** Ordner für Wiki-Dateien; MINDWIKI_DOCUMENTS ersetzt ihn in automatischen Tests. */
-function wikiFolder(): string {
-  return path.join(process.env.MINDWIKI_DOCUMENTS || app.getPath('documents'), 'MindWiki')
+/**
+ * Ordner für die Dateien in „Dokumente“: „MindTodo“ – wer schon mit MindWiki gearbeitet hat, behält den
+ * bisherigen Ordner „MindWiki“ mit seinen Dateien. MINDWIKI_DOCUMENTS ersetzt „Dokumente“ in automatischen Tests.
+ */
+function legacyFolder(): string | null {
+  const folder = path.join(process.env.MINDWIKI_DOCUMENTS || app.getPath('documents'), 'MindWiki')
+  return fs.existsSync(folder) ? folder : null
+}
+
+function dataFolder(): string {
+  return legacyFolder() ?? path.join(process.env.MINDWIKI_DOCUMENTS || app.getPath('documents'), 'MindTodo')
 }
 
 export function defaultDbPath(): string {
-  return path.join(wikiFolder(), 'Wiki.db')
+  return path.join(dataFolder(), legacyFolder() ? 'Wiki.db' : 'Aufgaben.db')
 }
 
 export function sampleDbPath(): string {
-  return path.join(wikiFolder(), 'Beispiel-Wiki.db')
+  return path.join(dataFolder(), legacyFolder() ? 'Beispiel-Wiki.db' : 'Beispiel.db')
 }

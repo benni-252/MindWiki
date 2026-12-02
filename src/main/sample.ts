@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import { openDatabase } from './db'
+import { WIKI_ENABLED } from './features'
 import { docText } from './links'
 import { WikiStore } from './store'
 
@@ -122,7 +123,7 @@ export function fillSampleWiki(store: WikiStore): void {
       'Wenn du so weit bist: ',
       b('Datei › Neues Wiki…'),
       ' legt eine leere Datei an. Dieses Beispiel bleibt unter ',
-      b('Hilfe › Beispiel-Wiki öffnen'),
+      b('Hilfe › Beispiel öffnen'),
       ' erreichbar.'
     )
   )
@@ -479,7 +480,7 @@ export function fillSampleTasks(store: WikiStore, now = new Date()): boolean {
         ['Datenträger in der VM vergrößern', true],
         ['Partition in Windows erweitern', false],
         ['Dienste der Warenwirtschaft prüfen', false],
-        ['Störung im Wiki beheben', false]
+        ['Störungsmeldung schließen', false]
       ]
     )
     t.updateTask(disk, { preview: 'checklist', startDate: day(-1) })
@@ -526,13 +527,16 @@ export function fillSampleTasks(store: WikiStore, now = new Date()): boolean {
   }
 }
 
-/** Legt das Beispiel-Wiki als eigene Datei an, falls es sie noch nicht gibt, und liefert den Pfad. */
-export function ensureSampleWiki(file: string): string {
+/**
+ * Legt das Beispiel als eigene Datei an, falls es sie noch nicht gibt, und liefert den Pfad. Die Mind Map
+ * kommt nur hinein, wenn sie eingeblendet ist (`withWiki`) – MindTodo zeigt sonst nur die Aufgaben.
+ */
+export function ensureSampleWiki(file: string, withWiki = WIKI_ENABLED): string {
   if (fs.existsSync(file) && fs.statSync(file).size > 0) return file
-  const db = openDatabase(file, 'Beispiel-Wiki')
+  const db = openDatabase(file, withWiki ? 'Beispiel-Wiki' : 'Beispiel')
   try {
     const store = new WikiStore(db, 'Anna')
-    fillSampleWiki(store)
+    if (withWiki) fillSampleWiki(store)
     // Zugänge für die Personen im Beispiel (Passwort jeweils „demo“)
     store.createUser('Anna', 'demo', 'editor')
     store.createUser('Ben', 'demo', 'author')

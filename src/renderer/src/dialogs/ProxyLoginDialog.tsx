@@ -4,7 +4,7 @@ import { errorMessage, wiki } from '../api'
 import { useWiki } from '../store'
 import { Modal } from './Modal'
 
-/** Der Firmen-Proxy verlangt Benutzername und Passwort, damit MindWiki nach Updates suchen kann. */
+/** Der Firmen-Proxy verlangt Benutzername und Passwort, damit MindTodo nach Updates suchen kann. */
 export function ProxyLoginDialog(): React.JSX.Element | null {
   const prompt = useWiki((s) => s.proxyPrompt)
   if (!prompt) return null
@@ -52,7 +52,7 @@ function ProxyLoginForm({ prompt }: { prompt: ProxyPrompt }): React.JSX.Element 
         }}
       >
         <p className="proxy-intro">
-          MindWiki möchte nach Updates suchen. Der Proxy-Server <strong>{prompt.host}</strong> verlangt dafür eine
+          MindTodo möchte nach Updates suchen. Der Proxy-Server <strong>{prompt.host}</strong> verlangt dafür eine
           Anmeldung.
           {prompt.realm && <span className="muted"> Bereich: „{prompt.realm}“</span>}
         </p>

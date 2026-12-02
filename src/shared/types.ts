@@ -192,6 +192,8 @@ export interface DbInfo {
   name: string
   /** Das mitgelieferte Beispiel-Wiki mit erfundenen Daten */
   isSample: boolean
+  /** Liegen noch Mind-Map-Daten in der Datei (MindTodo bietet Admins an, sie zu löschen)? */
+  hasWikiData: boolean
 }
 
 /** admin: verwaltet Benutzer · editor (Bearbeiter): verfasst und gibt frei · author (Mitarbeiter): verfasst */
@@ -579,6 +581,8 @@ export interface WikiRpc extends TaskRpc {
   /** Die Oberfläche fragt vor dem Beenden noch nach – nicht nach 3 Sekunden zwangsweise schließen */
   holdClose(): void
   backupDb(): Promise<string | null>
+  /** Nur Admin: Sicherung anlegen, dann alle Mind-Map-Daten löschen (Aufgaben bleiben) */
+  purgeWikiData(): { articles: number; backup: string }
   revealDb(): void
   confirmClose(): void
 }
@@ -677,6 +681,7 @@ export const RPC_METHODS = [
   'listUnsaved',
   'holdClose',
   'backupDb',
+  'purgeWikiData',
   'revealDb',
   'confirmClose',
   ...TASK_METHODS
@@ -688,6 +693,7 @@ export const rpcComplete: MissingRpc extends never ? true : MissingRpc = true
 
 /** Ereignisse vom Main-Prozess an die Oberfläche (Menü, Schließen). */
 export type MenuAction =
+  | 'purge-wiki'
   | 'new-db'
   | 'open-db'
   | 'backup-db'

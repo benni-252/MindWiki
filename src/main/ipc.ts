@@ -52,6 +52,7 @@ type FileOps =
   | 'newDb'
   | 'openDb'
   | 'backupDb'
+  | 'purgeWikiData'
   | 'revealDb'
   | 'confirmClose'
   | 'getUserName'
@@ -102,6 +103,7 @@ const REQUIRED_ROLE: Partial<Record<keyof WikiRpc, Role>> = {
   purgeArticle: 'editor',
   emptyTrash: 'editor',
   setApprovalRequired: 'admin',
+  purgeWikiData: 'admin',
   listUsers: 'admin',
   createUser: 'admin',
   setUserRole: 'admin',
@@ -128,14 +130,14 @@ function authorize(name: keyof WikiRpc): void {
 }
 
 const MAX_IMAGE_BYTES = 25 * 1024 * 1024
-const DB_FILTERS = [{ name: 'MindWiki-Datenbank', extensions: ['db'] }]
+const DB_FILTERS = [{ name: 'MindTodo-Datei', extensions: ['db'] }]
 
 function stamp(): string {
   return new Date().toISOString().slice(0, 19).replace('T', '_').replaceAll(':', '-')
 }
 
 function showError(win: BrowserWindow | null, message: string): void {
-  const options = { type: 'error' as const, title: 'MindWiki', message }
+  const options = { type: 'error' as const, title: 'MindTodo', message }
   if (win) void dialog.showMessageBox(win, options)
   else void dialog.showMessageBox(options)
 }
@@ -152,7 +154,7 @@ export function tryOpen(win: BrowserWindow | null, file: string): boolean {
 }
 
 /** Geöffnete Anhänge: schreibgeschützte Kopien im Temp-Ordner (je Öffnen ein eigener Ordner). */
-const ATTACHMENT_TEMP = (): string => path.join(app.getPath('temp'), 'MindWiki-Anhaenge')
+const ATTACHMENT_TEMP = (): string => path.join(app.getPath('temp'), 'MindTodo-Anhaenge')
 
 /** Alte geöffnete Kopien (älter als einen Tag) wegräumen – was noch offen ist, bleibt liegen. */
 function cleanupOpenedAttachments(): void {
@@ -208,7 +210,7 @@ async function pickAndAttach(win: BrowserWindow | null, add: (name: string, data
 async function openStoredFile(file: StoredFile, key: string): Promise<void> {
   if (!file) throw new WikiError('Diesen Anhang gibt es nicht mehr.')
   if (isBlockedAttachment(file.name)) {
-    throw new WikiError('Aus Sicherheitsgründen öffnet MindWiki Programme und Skripte nicht.')
+    throw new WikiError('Aus Sicherheitsgründen öffnet MindTodo Programme und Skripte nicht.')
   }
   cleanupOpenedAttachments()
   const dir = path.join(ATTACHMENT_TEMP(), `${key}-${Date.now()}`)
@@ -251,7 +253,27 @@ export function registerIpc(
   holdClose: () => void
 ): void {
   const fileOps: Pick<WikiRpc, FileOps> = {
-    getDbInfo: () => ({ path: currentDbFile(), name: wikiName(), isSample: currentStore().isSample() }),
+    getDbInfo: () => {
+      const store = currentStore()
+      return { path: currentDbFile(), name: wikiName(), isSample: store.isSample(), hasWikiData: store.hasWikiData() }
+    },
+
+    purgeWikiData: () => {
+      const store = currentStore()
+      const file = currentDbFile()
+      // Vorher eine Sicherung, die die automatische Rotation nie löscht
+      const base = path.basename(file, path.extname(file))
+      const backup = path.join(path.dirname(file), 'Sicherungen', `${base}_vor-Mind-Map-Loeschen_${stamp()}.db`)
+      backupTo(store.db, backup)
+      const articles = store.purgeWikiData()
+      try {
+        // Gibt den Platz frei; klappt nicht, solange andere die Datei offen haben – dann eben später
+        store.db.exec('VACUUM')
+      } catch {
+        // gelöscht ist trotzdem alles
+      }
+      return { articles, backup }
+    },
 
     exportPdf: async (id: number) => {
       const store = currentStore()
@@ -323,7 +345,7 @@ export function registerIpc(
       try {
         file = ensureSampleWiki(sampleDbPath())
       } catch (err) {
-        showError(win, `Das Beispiel-Wiki konnte nicht angelegt werden.\n\n${String(err)}`)
+        showError(win, `Das Beispiel konnte nicht angelegt werden.\n\n${String(err)}`)
         return false
       }
       if (path.resolve(file) === path.resolve(currentDbFile())) return false
@@ -333,8 +355,8 @@ export function registerIpc(
     newDb: async () => {
       const win = getWindow()
       const options = {
-        title: 'Neues Wiki anlegen',
-        defaultPath: path.join(path.dirname(defaultDbPath()), 'Neues Wiki.db'),
+        title: 'Neue Datei anlegen',
+        defaultPath: path.join(path.dirname(defaultDbPath()), 'Neue Aufgaben.db'),
         filters: DB_FILTERS
       }
       const result = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
@@ -342,7 +364,7 @@ export function registerIpc(
       if (fs.existsSync(result.filePath)) {
         const answer = await dialog.showMessageBox({
           type: 'question',
-          title: 'MindWiki',
+          title: 'MindTodo',
           message: 'Diese Datei gibt es schon. Möchtest du sie öffnen?',
           buttons: ['Öffnen', 'Abbrechen'],
           defaultId: 0,
@@ -356,7 +378,7 @@ export function registerIpc(
     openDb: async () => {
       const win = getWindow()
       const options = {
-        title: 'Wiki öffnen',
+        title: 'Datei öffnen',
         defaultPath: path.dirname(currentDbFile() || defaultDbPath()),
         filters: DB_FILTERS,
         properties: ['openFile' as const]

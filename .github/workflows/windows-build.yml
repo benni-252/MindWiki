@@ -59,10 +59,10 @@ jobs:
       - name: .exe als Artifact hochladen
         uses: actions/upload-artifact@v4
         with:
-          name: MindWiki-Windows
+          name: MindTodo-Windows
           path: |
-            dist/MindWiki-Setup-*.exe
-            dist/MindWiki-*-portable.exe
+            dist/MindTodo-Setup-*.exe
+            dist/MindTodo-*-portable.exe
           if-no-files-found: error
 
       - name: Release für diese Version veröffentlichen
@@ -73,15 +73,15 @@ jobs:
         run: |
           version=$(node -p "require('./package.json').version")
           tag="v$version"
-          files=("dist/MindWiki-Setup-$version.exe" "dist/MindWiki-$version-portable.exe" "dist/MindWiki-Setup-$version.exe.blockmap" "dist/latest.yml")
+          files=("dist/MindTodo-Setup-$version.exe" "dist/MindTodo-$version-portable.exe" "dist/MindTodo-Setup-$version.exe.blockmap" "dist/latest.yml")
           if gh release view "$tag" > /dev/null 2>&1; then
             echo "Release $tag gibt es schon – ersetze die .exe-Dateien durch den aktuellen Stand."
             gh release upload "$tag" "${files[@]}" --clobber
           else
             # Abschnitt „## <Version>“ aus CHANGELOG.md als Beschreibung
             awk -v v="$version" '$0 == "## " v {found=1; next} /^## / {found=0} found' CHANGELOG.md > notes.md
-            [ -s notes.md ] || echo "MindWiki $version" > notes.md
-            gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "MindWiki $version" --notes-file notes.md --latest
+            [ -s notes.md ] || echo "MindTodo $version" > notes.md
+            gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "MindTodo $version" --notes-file notes.md --latest
           fi
 
       - name: .exe an das Release anhängen
@@ -91,4 +91,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload "${{ github.event.release.tag_name }}" \
-            dist/MindWiki-Setup-*.exe dist/MindWiki-*-portable.exe dist/MindWiki-Setup-*.exe.blockmap dist/latest.yml --clobber
+            dist/MindTodo-Setup-*.exe dist/MindTodo-*-portable.exe dist/MindTodo-Setup-*.exe.blockmap dist/latest.yml --clobber

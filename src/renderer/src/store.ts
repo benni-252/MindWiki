@@ -3,6 +3,7 @@ import { formatBytes, isBlockedAttachment, MAX_ATTACHMENT_BYTES } from '../../sh
 import { findTemplate } from '../../shared/templates'
 import type { DbInfo, LoginInfo, ProxyPrompt, Role, Session, TaskBoard, TreeData, UnsavedText, UpdateState } from '../../shared/types'
 import { errorMessage, flushPending, hasFailed, hasPending, saveAll, wiki } from './api'
+import { WIKI } from './features'
 import { countSubtree, impactOf, indexTree, pathTo, visibleContentId, type SeenState } from './treeUtils'
 
 export type DialogKind =
@@ -294,7 +295,8 @@ export const useWiki = create<State>((set, get) => {
     update: { status: 'idle', current: __APP_VERSION__ },
     proxyPrompt: null,
     unsaved: [],
-    view: 'map',
+    // Ohne Mind Map (MindTodo) gibt es nur die Aufgaben
+    view: WIKI ? 'map' : 'tasks',
     board: null,
     openTaskId: null,
     openTaskFresh: false,
@@ -330,7 +332,7 @@ export const useWiki = create<State>((set, get) => {
         tree,
         board,
         openTaskId: null,
-        view: 'map',
+        view: WIKI ? 'map' : 'tasks',
         dbInfo,
         loginInfo,
         session: loginInfo.session,
@@ -405,7 +407,7 @@ export const useWiki = create<State>((set, get) => {
       if (await saveAll()) get().toast('Gespeichert.')
       else {
         get().toast(
-          'Nicht gespeichert – die Wiki-Datei ist gerade nicht erreichbar. Dein Text ist auf diesem Rechner aufgehoben, MindWiki versucht es weiter.',
+          'Nicht gespeichert – die MindTodo-Datei ist gerade nicht erreichbar. Dein Text ist auf diesem Rechner aufgehoben, MindTodo versucht es weiter.',
           'error'
         )
       }
@@ -414,10 +416,10 @@ export const useWiki = create<State>((set, get) => {
     async confirmLeave(kind) {
       if (await saveAll()) return true
       const when =
-        kind === 'app' ? 'beim nächsten Start' : kind === 'wiki' ? 'beim nächsten Öffnen dieses Wikis' : 'beim nächsten Öffnen des Artikels'
+        kind === 'app' ? 'beim nächsten Start' : kind === 'wiki' ? 'beim nächsten Öffnen dieser Datei' : 'beim nächsten Öffnen des Artikels'
       return get().confirm({
-        title: kind === 'app' ? 'MindWiki trotzdem beenden?' : 'Text nicht gespeichert',
-        message: `Ein Artikeltext konnte nicht gespeichert werden – die Wiki-Datei ist gerade nicht erreichbar. Er ist auf diesem Rechner aufgehoben und lässt sich ${when} wiederherstellen.`,
+        title: kind === 'app' ? 'MindTodo trotzdem beenden?' : 'Text nicht gespeichert',
+        message: `Ein Artikeltext konnte nicht gespeichert werden – die MindTodo-Datei ist gerade nicht erreichbar. Er ist auf diesem Rechner aufgehoben und lässt sich ${when} wiederherstellen.`,
         confirmLabel: kind === 'app' ? 'Trotzdem beenden' : kind === 'wiki' ? 'Trotzdem fortfahren' : 'Trotzdem schließen',
         danger: true
       })

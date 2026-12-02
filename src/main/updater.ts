@@ -141,7 +141,7 @@ function latestReleaseVersion(): Promise<string> {
   return new Promise((resolve, reject) => {
     const request = net.request({ url: testUrl() ?? LATEST_API })
     request.setHeader('Accept', 'application/vnd.github+json')
-    request.setHeader('User-Agent', 'MindWiki')
+    request.setHeader('User-Agent', 'MindTodo')
     request.on('login', (authInfo, callback) => proxy.handle(authInfo, callback))
     request.on('response', (response) => {
       const chunks: Buffer[] = []
@@ -208,7 +208,7 @@ export async function downloadUpdate(): Promise<void> {
   }
 }
 
-/** Beendet MindWiki, installiert das geladene Update still und startet neu. */
+/** Beendet MindTodo, installiert das geladene Update still und startet neu. */
 export function installUpdate(): void {
   if (mode() !== 'installed' || state.status !== 'ready') return
   prepareQuit()

@@ -41,7 +41,7 @@ export function LoginScreen(): React.JSX.Element {
             <path d="M11 13 7 9M21 13l4-4M21 19l4 4" />
           </svg>
           <div>
-            <h1>MindWiki</h1>
+            <h1>MindTodo</h1>
             <p title={dbInfo?.path}>{dbInfo?.name}</p>
           </div>
         </div>
@@ -91,10 +91,10 @@ export function LoginScreen(): React.JSX.Element {
 
         <div className="login-links">
           <button type="button" className="link-btn" onClick={() => void runAction('open-db')}>
-            <FolderOpen size={13} /> Anderes Wiki öffnen…
+            <FolderOpen size={13} /> Andere Datei öffnen…
           </button>
           <button type="button" className="link-btn" onClick={() => void runAction('new-db')}>
-            <Plus size={13} /> Neues Wiki…
+            <Plus size={13} /> Neue Datei…
           </button>
         </div>
       </form>

@@ -4,6 +4,7 @@ import { LABEL_COLORS, PRIORITY_LABEL, PRIORITY_ORDER, PROGRESS_LABEL, PROGRESS_
 import type { Task, TaskBoard, TaskCheckItem, TaskComment, TaskLabel, TaskPatch, TaskPriority, TaskProgress } from '../../../shared/types'
 import { errorMessage, setPending, wiki } from '../api'
 import { Modal } from '../dialogs/Modal'
+import { WIKI } from '../features'
 import { useWiki } from '../store'
 import { pathTo } from '../treeUtils'
 import { moveInBoard, patchInBoard } from './board'
@@ -748,34 +749,37 @@ export function TaskDialog({ id }: { id: number }): React.JSX.Element | null {
               onKeyDown={dateKeys((dueDate) => void update(task, { dueDate }))}
             />
           </label>
-          <div className="td-field">
-            <span>Wiki-Artikel</span>
-            <span className="td-anchor">
-              {task.articleId != null ? (
-                <span className="td-article">
-                  <button
-                    className={`chip ${task.articleTitle ? '' : 'missing'}`}
-                    disabled={!task.articleTitle}
-                    title={task.articleTitle ? 'In der Mind Map öffnen' : 'Der Artikel liegt im Papierkorb'}
-                    onClick={() => {
-                      close()
-                      if (task.articleId != null) void s.reveal(task.articleId)
-                    }}
-                  >
-                    <FileText size={13} /> {task.articleTitle ?? 'Im Papierkorb'}
+          {/* Artikel gibt es nur mit eingeblendeter Mind Map */}
+          {WIKI && (
+            <div className="td-field">
+              <span>Wiki-Artikel</span>
+              <span className="td-anchor">
+                {task.articleId != null ? (
+                  <span className="td-article">
+                    <button
+                      className={`chip ${task.articleTitle ? '' : 'missing'}`}
+                      disabled={!task.articleTitle}
+                      title={task.articleTitle ? 'In der Mind Map öffnen' : 'Der Artikel liegt im Papierkorb'}
+                      onClick={() => {
+                        close()
+                        if (task.articleId != null) void s.reveal(task.articleId)
+                      }}
+                    >
+                      <FileText size={13} /> {task.articleTitle ?? 'Im Papierkorb'}
+                    </button>
+                    <button className="icon-btn small" title="Verknüpfung lösen" onClick={() => void update(task, { articleId: null })}>
+                      <X size={13} />
+                    </button>
+                  </span>
+                ) : (
+                  <button className="td-add" aria-expanded={popover === 'article'} onClick={() => setPopover(popover === 'article' ? null : 'article')}>
+                    <Link2 size={15} /> Artikel verknüpfen
                   </button>
-                  <button className="icon-btn small" title="Verknüpfung lösen" onClick={() => void update(task, { articleId: null })}>
-                    <X size={13} />
-                  </button>
-                </span>
-              ) : (
-                <button className="td-add" aria-expanded={popover === 'article'} onClick={() => setPopover(popover === 'article' ? null : 'article')}>
-                  <Link2 size={15} /> Artikel verknüpfen
-                </button>
-              )}
-              {popover === 'article' && <ArticlePicker task={task} onClose={closePopover} />}
-            </span>
-          </div>
+                )}
+                {popover === 'article' && <ArticlePicker task={task} onClose={closePopover} />}
+              </span>
+            </div>
+          )}
         </div>
 
         <p className="td-date-hint">

@@ -82,10 +82,31 @@ describe('Beispiel-Wiki', () => {
     expect(store.tasks.getTaskBoard().tasks).toHaveLength(0)
   })
 
+  it('legt in MindTodo nur die Aufgaben an, mit eingeblendeter Mind Map auch das Wiki', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mindtodo-'))
+    try {
+      const todo = new WikiStore(openDatabase(ensureSampleWiki(path.join(dir, 'Beispiel.db'), false), 'x'))
+      expect(todo.getTree().articles.map((a) => a.title)).toEqual(['Beispiel'])
+      expect(todo.hasWikiData()).toBe(false)
+      expect(todo.isSample()).toBe(true)
+      const tasks = todo.tasks.getTaskBoard().tasks
+      expect(tasks.length).toBeGreaterThan(5)
+      expect(tasks.every((t) => t.articleId === null)).toBe(true)
+      todo.db.close()
+
+      const wiki = new WikiStore(openDatabase(ensureSampleWiki(path.join(dir, 'Beispiel-Wiki.db'), true), 'x'))
+      expect(wiki.getTree().articles.length).toBeGreaterThan(10)
+      expect(wiki.tasks.getTaskBoard().tasks.some((t) => t.articleId !== null)).toBe(true)
+      wiki.db.close()
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   it('legt die Beispiel-Datei nur einmal an und kennzeichnet sie', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mindwiki-'))
     const file = path.join(dir, 'MindWiki', 'Beispiel-Wiki.db')
-    ensureSampleWiki(file)
+    ensureSampleWiki(file, true)
     const first = new WikiStore(openDatabase(file, 'x'))
     const count = first.getTree().articles.length
     expect(first.isSample()).toBe(true)
@@ -93,7 +114,7 @@ describe('Beispiel-Wiki', () => {
     first.renameArticle(first.rootId(), 'Umbenannt')
     first.db.close()
 
-    ensureSampleWiki(file)
+    ensureSampleWiki(file, true)
     const again = new WikiStore(openDatabase(file, 'x'))
     expect(again.getTree().articles).toHaveLength(count)
     expect(again.getTree().articles.find((a) => a.id === again.rootId())?.title).toBe('Umbenannt')

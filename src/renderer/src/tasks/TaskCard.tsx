@@ -3,6 +3,7 @@ import { useState, type DragEvent } from 'react'
 import type { Task, TaskBoard } from '../../../shared/types'
 import { wiki } from '../api'
 import { hasFiles } from '../article/Attachments'
+import { WIKI } from '../features'
 import { useWiki } from '../store'
 import { isOverdue, patchInBoard } from './board'
 import { Avatars, DueChip, LabelChip, PriorityIcon, ProgressIcon } from './parts'
@@ -164,7 +165,7 @@ export function TaskCard({ task, board, today, dragging = false, onDragStart, on
             {task.attachmentCount}
           </span>
         )}
-        {task.articleId != null && (
+        {WIKI && task.articleId != null && (
           <button
             className={`task-article ${task.articleTitle ? '' : 'missing'}`}
             title={task.articleTitle ? `Artikel „${task.articleTitle}“ öffnen` : 'Der verknüpfte Artikel liegt im Papierkorb'}

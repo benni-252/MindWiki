@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import type { MenuAction } from '../../shared/types'
 import { runAction } from './actions'
 import { errorMessage, wiki } from './api'
+import { WIKI } from './features'
 import { ArticlePanel } from './article/ArticlePanel'
 import { ConfirmDialog } from './dialogs/ConfirmDialog'
 import { ApprovalsDialog } from './dialogs/ApprovalsDialog'
@@ -44,7 +45,7 @@ function AdminPasswordBar(): React.JSX.Element | null {
   )
 }
 
-/** Hinweis, solange das mitgelieferte Beispiel-Wiki offen ist. */
+/** Hinweis, solange das mitgelieferte Beispiel offen ist. */
 function SampleBar(): React.JSX.Element | null {
   const dbInfo = useWiki((s) => s.dbInfo)
   if (!dbInfo?.isSample) return null
@@ -52,13 +53,13 @@ function SampleBar(): React.JSX.Element | null {
     <div className="notice-bar" role="note">
       <FlaskConical size={16} />
       <span>
-        <strong>Beispiel-Wiki</strong> mit erfundenen Daten – zum Ausprobieren.
+        <strong>Beispiel</strong> mit erfundenen Daten – zum Ausprobieren.
       </span>
       <button className="btn btn-small btn-primary" onClick={() => void runAction('new-db')}>
-        Eigenes Wiki anlegen…
+        Eigene Datei anlegen…
       </button>
       <button className="btn btn-small" onClick={() => void runAction('open-db')}>
-        Wiki öffnen…
+        Datei öffnen…
       </button>
     </div>
   )
@@ -124,6 +125,7 @@ export function App(): React.JSX.Element {
 
   // Die Kürzel hängen am Anwendungsmenü; dies greift nur, falls das Menü sie nicht abfängt.
   useEffect(() => {
+    // Kürzel der Mind Map führt runAction ohne sie nicht aus
     const keys: Record<string, MenuAction> = {
       'ctrl+k': 'search',
       'ctrl+l': 'toggle-links',
@@ -190,12 +192,12 @@ export function App(): React.JSX.Element {
   if (fatal) {
     return (
       <div className="fatal">
-        <h1>MindWiki konnte nicht starten</h1>
+        <h1>MindTodo konnte nicht starten</h1>
         <p>{fatal}</p>
       </div>
     )
   }
-  if (!loginInfo) return <div className="loading">Lade Wiki …</div>
+  if (!loginInfo) return <div className="loading">Lade …</div>
   if (!session) {
     return (
       <>
@@ -205,9 +207,37 @@ export function App(): React.JSX.Element {
       </>
     )
   }
-  if (!tree) return <div className="loading">Lade Wiki …</div>
+  if (!tree) return <div className="loading">Lade …</div>
 
   const showPanel = panelOpen && selectedId != null
+
+  // MindTodo: nur die Aufgaben – die Mind Map wird gar nicht erst aufgebaut
+  if (!WIKI) {
+    return (
+      <div className="app">
+        <TopBar />
+        <div className="app-main">
+          <TasksView
+            notices={
+              <>
+                <AdminPasswordBar />
+                <SampleBar />
+              </>
+            }
+          />
+        </div>
+        {openTaskId != null && <TaskDialog key={openTaskId} id={openTaskId} />}
+        {dialog === 'users' && <UsersDialog />}
+        {dialog === 'change-password' && <ChangePasswordDialog />}
+        {dialog === 'update' && <UpdateDialog />}
+        {dialog === 'shortcuts' && <ShortcutsDialog />}
+        {dialog === 'about' && <AboutDialog />}
+        <ConfirmDialog />
+        <ProxyLoginDialog />
+        <Toasts />
+      </div>
+    )
+  }
 
   return (
     <ReactFlowProvider>

@@ -3128,6 +3128,17 @@ input.fs-label::-webkit-calendar-picker-indicator {
   flex-direction: column;
   background: var(--bg);
 }
+/* Hinweise (Admin-Passwort, Beispiel) über den Aufgaben, wenn es keine Mind Map gibt */
+.tasks-notices {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 20px 0;
+}
+.tasks-notices:empty {
+  display: none;
+}
 .tasks-view.loading {
   display: grid;
   place-items: center;
