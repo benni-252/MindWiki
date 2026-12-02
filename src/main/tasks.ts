@@ -160,12 +160,18 @@ export class TaskStore implements TaskRpc {
       labelIds.set(r.task_id, [...(labelIds.get(r.task_id) ?? []), r.label_id])
     }
     const checklists = new Map<number, TaskCheckItem[]>()
-    for (const r of this.all<Row>('SELECT id, task_id, text, checked FROM task_checklist ORDER BY position, id')) {
+    for (const r of this.all<Row>(
+      'SELECT id, task_id, text, checked, solution, checked_by, checked_at FROM task_checklist ORDER BY position, id'
+    )) {
       const item: TaskCheckItem = {
         id: r.id as number,
         taskId: r.task_id as number,
         text: r.text as string,
-        checked: !!r.checked
+        checked: !!r.checked,
+        solution: (r.solution as string | null) ?? null,
+        // Ältere Versionen haken ab, ohne Person und Zeit zu setzen – dann lieber nichts anzeigen
+        checkedBy: r.checked ? ((r.checked_by as string | null) ?? null) : null,
+        checkedAt: r.checked ? ((r.checked_at as string | null) ?? null) : null
       }
       checklists.set(item.taskId, [...(checklists.get(item.taskId) ?? []), item])
     }
@@ -191,6 +197,7 @@ export class TaskStore implements TaskRpc {
         articleId: (r.article_id as number | null) ?? null,
         articleTitle: (r.article_title as string | null) ?? null,
         preview: (r.preview as TaskPreview) ?? null,
+        askSolution: !!r.ask_solution,
         position: r.position as number,
         createdBy: (r.created_by as string | null) ?? null,
         createdAt: r.created_at as string,
@@ -300,6 +307,10 @@ export class TaskStore implements TaskRpc {
       if (patch.articleId !== null) this.requireArticle(patch.articleId)
       set('article_id', patch.articleId)
     }
+    if (patch.askSolution !== undefined) {
+      if (typeof patch.askSolution !== 'boolean') throw new WikiError('Ungültige Einstellung.')
+      set('ask_solution', patch.askSolution ? 1 : 0)
+    }
     this.tx(() => {
       if (sets.length > 0) this.run(`UPDATE tasks SET ${sets.join(', ')} WHERE id = ?`, ...params, id)
       if (patch.bucketId !== undefined && patch.bucketId !== task.bucket_id) {
@@ -351,8 +362,8 @@ export class TaskStore implements TaskRpc {
       const title = `Kopie von ${source.title as string}`.slice(0, TASK_LIMITS.title)
       const copy = this.run(
         `INSERT INTO tasks (bucket_id, title, notes, progress, priority, start_date, due_date, article_id, preview,
-                            position, created_by, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+                            ask_solution, position, created_by, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
         source.bucket_id as number,
         title,
         source.notes as string,
@@ -363,6 +374,7 @@ export class TaskStore implements TaskRpc {
         source.due_date as string | null,
         source.article_id as number | null,
         source.preview as string | null,
+        (source.ask_solution as number | null) ?? 0,
         this.author(),
         this.now()
       )
@@ -469,9 +481,30 @@ export class TaskStore implements TaskRpc {
     this.run('UPDATE task_checklist SET text = ? WHERE id = ?', cleanText(text, TASK_LIMITS.checkItem, 'Der Punkt'), id)
   }
 
-  setTaskCheckItemChecked(id: number, checked: boolean): void {
-    this.requireCheckItem(id)
-    this.run('UPDATE task_checklist SET checked = ? WHERE id = ?', checked ? 1 : 0, id)
+  setTaskCheckItemChecked(id: number, checked: boolean, solution?: string | null): void {
+    const item = this.get<{ ask: number }>(
+      'SELECT t.ask_solution AS ask FROM task_checklist c JOIN tasks t ON t.id = c.task_id WHERE c.id = ?',
+      id
+    )
+    if (!item) throw new WikiError('Diesen Punkt gibt es nicht mehr.')
+    if (!checked) {
+      // Die Lösung bleibt stehen – beim nächsten Abhaken als Vorschlag
+      this.run('UPDATE task_checklist SET checked = 0, checked_by = NULL, checked_at = NULL WHERE id = ?', id)
+      return
+    }
+    if (solution != null && typeof solution !== 'string') throw new WikiError('Ungültige Lösung.')
+    const text = solution?.trim() ?? ''
+    if (text.length > TASK_LIMITS.solution) {
+      throw new WikiError(`Die Lösung ist zu lang (höchstens ${TASK_LIMITS.solution} Zeichen).`)
+    }
+    if (item.ask && !text) throw new WikiError('Bitte kurz beschreiben, wie es gelöst wurde.')
+    this.run(
+      'UPDATE task_checklist SET checked = 1, solution = ?, checked_by = ?, checked_at = ? WHERE id = ?',
+      text || null,
+      this.author(),
+      this.now(),
+      id
+    )
   }
 
   deleteTaskCheckItem(id: number): void {

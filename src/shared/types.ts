@@ -303,6 +303,11 @@ export interface TaskCheckItem {
   taskId: number
   text: string
   checked: boolean
+  /** Wie es gelöst wurde (beim Abhaken eingegeben); bleibt beim Wieder-Öffnen als Vorschlag stehen */
+  solution: string | null
+  /** Wer wann abgehakt hat (null, solange offen) */
+  checkedBy: string | null
+  checkedAt: string | null
 }
 
 export interface Task {
@@ -329,6 +334,8 @@ export interface Task {
   assignees: string[]
   labelIds: number[]
   checklist: TaskCheckItem[]
+  /** Beim Abhaken eines Punkts der Checkliste nach der Lösung fragen */
+  askSolution: boolean
   commentCount: number
   attachmentCount: number
 }
@@ -376,6 +383,7 @@ export interface TaskPatch {
   dueDate?: string | null
   articleId?: number | null
   preview?: TaskPreview
+  askSolution?: boolean
   /** In einen anderen Bucket (dort oben einreihen) */
   bucketId?: number
 }
@@ -412,7 +420,8 @@ export interface TaskRpc {
   setTaskLabels(taskId: number, labelIds: number[]): void
   addTaskCheckItem(taskId: number, text: string): number
   updateTaskCheckItem(id: number, text: string): void
-  setTaskCheckItemChecked(id: number, checked: boolean): void
+  /** Abhaken; `solution`: wie es gelöst wurde (Pflicht, wenn die Aufgabe danach fragt) */
+  setTaskCheckItemChecked(id: number, checked: boolean, solution?: string | null): void
   deleteTaskCheckItem(id: number): void
   moveTaskCheckItem(id: number, direction: -1 | 1): void
   /** Neueste zuerst */

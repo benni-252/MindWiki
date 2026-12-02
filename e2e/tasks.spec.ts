@@ -636,3 +636,94 @@ test('MindTodo: nur die Aufgaben; Admin löscht die Mind-Map-Daten, die Aufgaben
     removeDir(dir)
   }
 })
+
+test('Checkliste: beim Abhaken nach der Lösung fragen und sie später nachlesen', async () => {
+  const dir = makeWorkDir()
+  const file = path.join(dir, 'Loesung.db')
+  const saved = () => {
+    const store = new WikiStore(openDatabase(file, 'Team'), 'test')
+    try {
+      return store.tasks.getTaskBoard().tasks[0]
+    } finally {
+      store.db.close()
+    }
+  }
+  try {
+    const setup = new WikiStore(openDatabase(file, 'Team'), 'admin')
+    const id = setup.tasks.createTask(setup.tasks.createBucket('Zu erledigen'), 'Drucker 1. OG reparieren')
+    setup.tasks.addTaskCheckItem(id, 'Papierstau beheben')
+    setup.tasks.addTaskCheckItem(id, 'Testseite drucken')
+    setup.tasks.updateTask(id, { preview: 'checklist' })
+    setup.db.close()
+
+    const { app, page } = await launch(dir, 'Loesung.db', MINDTODO)
+    running = app
+    const printer = card(page, 'Drucker 1. OG reparieren')
+    await printer.locator('.task-title').click()
+    const details = page.locator('.task-modal')
+    const jam = details.getByLabel('Papierstau beheben erledigt')
+    const ask = page.getByRole('dialog', { name: 'Wie wurde es gelöst?' })
+
+    // Einstellung je Aufgabe
+    await details.getByLabel('Beim Abhaken nach Lösung fragen').check()
+    await expect.poll(() => saved().askSolution).toBe(true)
+
+    // Abhaken fragt nach – ohne Text geht es nicht, Abbrechen lässt den Punkt offen
+    await jam.click()
+    await expect(ask).toContainText('Papierstau beheben')
+    await expect(ask.getByRole('button', { name: 'Abhaken' })).toBeDisabled()
+    await ask.getByRole('button', { name: 'Abbrechen' }).click()
+    await expect(ask).toHaveCount(0)
+    await expect(jam).not.toBeChecked()
+    expect(saved().checklist[0].checked).toBe(false)
+
+    // Mit Lösung: abgehakt, die Lösung steht unter dem Punkt
+    await jam.click()
+    await ask.getByLabel('Lösung').fill('Zerknittertes Blatt aus Fach 2 entfernt, Walze gereinigt.')
+    await page.waitForTimeout(200)
+    await page.screenshot({ path: path.join(shots, 'checkliste-loesung-frage.png') })
+    await ask.getByRole('button', { name: 'Abhaken' }).click()
+    await expect(ask).toHaveCount(0)
+    await expect(jam).toBeChecked()
+    const solution = details.getByLabel('Lösung zu Papierstau beheben')
+    await expect(solution).toContainText('Zerknittertes Blatt aus Fach 2 entfernt, Walze gereinigt.')
+    await expect(solution).toContainText('admin')
+    await expect
+      .poll(() => saved().checklist[0])
+      .toMatchObject({ checked: true, solution: 'Zerknittertes Blatt aus Fach 2 entfernt, Walze gereinigt.', checkedBy: 'admin' })
+    await page.waitForTimeout(200)
+    await page.screenshot({ path: path.join(shots, 'checkliste-loesung.png') })
+
+    // Wieder öffnen blendet die Lösung aus; erneut abhaken schlägt sie vor (Strg+Enter hakt ab)
+    await jam.click()
+    await expect(jam).not.toBeChecked()
+    await expect(solution).toHaveCount(0)
+    await jam.click()
+    await expect(ask.getByLabel('Lösung')).toHaveValue('Zerknittertes Blatt aus Fach 2 entfernt, Walze gereinigt.')
+    await ask.getByLabel('Lösung').press('Control+Enter')
+    await expect(solution).toBeVisible()
+    await details.getByRole('button', { name: 'Fertig' }).click()
+
+    // Auch das Abhaken auf der Karte fragt nach; dort steht die Lösung im Tooltip
+    await printer.locator('.task-preview-checklist label', { hasText: 'Testseite drucken' }).locator('input').click()
+    await ask.getByLabel('Lösung').fill('Testseite sauber gedruckt.')
+    await ask.getByRole('button', { name: 'Abhaken' }).click()
+    await expect.poll(() => saved().checklist[1].solution).toBe('Testseite sauber gedruckt.')
+    await expect(printer.locator('.task-preview-checklist label', { hasText: 'Papierstau beheben' })).toHaveAttribute(
+      'title',
+      'Gelöst: Zerknittertes Blatt aus Fach 2 entfernt, Walze gereinigt.'
+    )
+
+    // Die Suche findet Aufgaben auch über die Lösung
+    await page.getByLabel('Aufgaben filtern').fill('walze')
+    await expect(page.locator('.task-card')).toHaveCount(1)
+    await page.getByLabel('Aufgaben filtern').fill('kaffeemaschine')
+    await expect(page.locator('.task-card')).toHaveCount(0)
+    await expect(page.locator('.toast.error')).toHaveCount(0)
+    await app.close()
+    running = null
+  } finally {
+    removeDir(dir)
+  }
+})
+

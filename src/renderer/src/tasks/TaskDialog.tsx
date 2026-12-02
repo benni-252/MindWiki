@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Check, Copy, FileText, Link2, Pencil, Plus, Send, Tag, Trash2, UserPlus, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Copy, FileText, Lightbulb, Link2, Pencil, Plus, Send, Tag, Trash2, UserPlus, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LABEL_COLORS, PRIORITY_LABEL, PRIORITY_ORDER, PROGRESS_LABEL, PROGRESS_ORDER, TASK_LIMITS } from '../../../shared/tasks'
 import type { Task, TaskBoard, TaskCheckItem, TaskComment, TaskLabel, TaskPatch, TaskPriority, TaskProgress } from '../../../shared/types'
@@ -10,7 +10,7 @@ import { pathTo } from '../treeUtils'
 import { moveInBoard, patchInBoard } from './board'
 import { DATE_KEY_HINT, todayString } from './dates'
 import { Avatar, dateKeys, LabelChip, PriorityIcon, ProgressIcon, useDismiss } from './parts'
-import { copyTask, deleteTask, setProgress } from './taskActions'
+import { copyTask, deleteTask, setCheckItem, setProgress } from './taskActions'
 import { TaskAttachments } from './TaskAttachments'
 
 type Popover = 'assign' | 'labels' | 'article' | null
@@ -370,13 +370,8 @@ function CheckRow({ task, item, index, count }: { task: Task; item: TaskCheckIte
         type="checkbox"
         checked={item.checked}
         aria-label={`${item.text} erledigt`}
-        onChange={(e) => {
-          const checked = e.target.checked
-          void s.taskAct(
-            () => wiki.setTaskCheckItemChecked(item.id, checked),
-            setChecklist((l) => l.map((c) => (c.id === item.id ? { ...c, checked } : c)))
-          )
-        }}
+        title={item.checked && item.checkedBy && item.checkedAt ? `Abgehakt von ${item.checkedBy} am ${stamp(item.checkedAt)}` : undefined}
+        onChange={(e) => void setCheckItem(task, item, e.target.checked)}
       />
       <input
         className="td-check-text"
@@ -411,6 +406,20 @@ function CheckRow({ task, item, index, count }: { task: Task; item: TaskCheckIte
           <X size={13} />
         </button>
       </span>
+      {/* Wie es gelöst wurde – zum Nachlesen, solange der Punkt abgehakt ist */}
+      {item.checked && item.solution && (
+        <div className="td-check-solution" aria-label={`Lösung zu ${item.text}`}>
+          <Lightbulb size={13} />
+          <div>
+            <p>{item.solution}</p>
+            {item.checkedBy && item.checkedAt && (
+              <span className="muted small">
+                {item.checkedBy}, {stamp(item.checkedAt)}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
     </li>
   )
 }
@@ -814,9 +823,19 @@ export function TaskDialog({ id }: { id: number }): React.JSX.Element | null {
                 </span>
               )}
             </h3>
-            <label className="td-preview">
-              <input type="checkbox" checked={task.preview === 'checklist'} onChange={() => togglePreview('checklist')} /> Auf Karte anzeigen
-            </label>
+            <span className="td-section-options">
+              <label className="td-preview" title="Beim Abhaken eines Punkts fragt MindTodo, wie er gelöst wurde">
+                <input
+                  type="checkbox"
+                  checked={task.askSolution}
+                  onChange={(e) => void update(task, { askSolution: e.target.checked })}
+                />{' '}
+                Beim Abhaken nach Lösung fragen
+              </label>
+              <label className="td-preview">
+                <input type="checkbox" checked={task.preview === 'checklist'} onChange={() => togglePreview('checklist')} /> Auf Karte anzeigen
+              </label>
+            </span>
           </div>
           <Checklist task={task} />
         </section>

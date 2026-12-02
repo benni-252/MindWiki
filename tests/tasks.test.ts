@@ -338,6 +338,68 @@ describe('Aufgaben in der Wiki-Datei', () => {
     expect(progressForBucketChange('done', 'Zu erledigen', 'Später')).toBeUndefined()
   })
 
+  it('fragt beim Abhaken nach der Lösung, wenn die Aufgabe das will, und merkt sich wer und wann', () => {
+    const id = store.tasks.createTask(null, 'Drucker einrichten')
+    const driver = store.tasks.addTaskCheckItem(id, 'Treiber installieren')
+    const page = store.tasks.addTaskCheckItem(id, 'Testseite drucken')
+    const item = (itemId: number) => task(id).checklist.find((c) => c.id === itemId)!
+    expect(task(id).askSolution).toBe(false)
+
+    // Ohne die Einstellung: einfach abhaken
+    store.tasks.setTaskCheckItemChecked(driver, true)
+    expect(item(driver)).toMatchObject({ checked: true, solution: null, checkedBy: 'Anna' })
+    expect(item(driver).checkedAt).toBeTruthy()
+
+    // Mit: ohne Lösung geht es nicht
+    store.tasks.updateTask(id, { askSolution: true })
+    expect(task(id).askSolution).toBe(true)
+    expect(() => store.tasks.setTaskCheckItemChecked(page, true)).toThrow(/wie es gelöst wurde/)
+    expect(() => store.tasks.setTaskCheckItemChecked(page, true, '   ')).toThrow(/wie es gelöst wurde/)
+    expect(() => store.tasks.setTaskCheckItemChecked(page, true, 'x'.repeat(2001))).toThrow(/zu lang/)
+    expect(item(page).checked).toBe(false)
+    store.author = 'Ben'
+    store.tasks.setTaskCheckItemChecked(page, true, '  Fach 2 klemmte – Papier neu eingelegt.  ')
+    expect(item(page)).toMatchObject({ checked: true, solution: 'Fach 2 klemmte – Papier neu eingelegt.', checkedBy: 'Ben' })
+
+    // Wieder öffnen: Die Lösung bleibt als Vorschlag, wer und wann fallen weg
+    store.tasks.setTaskCheckItemChecked(page, false)
+    expect(item(page)).toMatchObject({ checked: false, solution: 'Fach 2 klemmte – Papier neu eingelegt.', checkedBy: null, checkedAt: null })
+
+    // Die Kopie übernimmt die Einstellung, aber keine Haken und Lösungen
+    const copy = store.tasks.copyTask(id)
+    expect(task(copy).askSolution).toBe(true)
+    expect(task(copy).checklist.map((c) => [c.text, c.checked, c.solution])).toEqual([
+      ['Treiber installieren', false, null],
+      ['Testseite drucken', false, null]
+    ])
+    expect(() => store.tasks.updateTask(id, { askSolution: 'ja' as never })).toThrow(WikiError)
+  })
+
+  it('ergänzt die neuen Spalten in vorhandenen Dateien, ohne Daten zu verlieren', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mindwiki-tasks-'))
+    const file = path.join(dir, 'Alt.db')
+    try {
+      // Datei wie aus Version 2.0: ohne die Spalten für die Lösung
+      const old = new WikiStore(openDatabase(file, 'Team'), 'Anna')
+      const id = old.tasks.createTask(null, 'Alte Aufgabe')
+      old.tasks.setTaskCheckItemChecked(old.tasks.addTaskCheckItem(id, 'Erledigter Punkt'), true)
+      for (const [table, column] of [['tasks', 'ask_solution'], ['task_checklist', 'solution'], ['task_checklist', 'checked_by'], ['task_checklist', 'checked_at']]) {
+        old.db.exec(`ALTER TABLE ${table} DROP COLUMN ${column}`)
+      }
+      old.db.close()
+
+      const again = new WikiStore(openDatabase(file, 'Team'), 'Anna')
+      const [t] = again.tasks.getTaskBoard().tasks
+      expect(t).toMatchObject({ title: 'Alte Aufgabe', askSolution: false })
+      expect(t.checklist).toEqual([expect.objectContaining({ text: 'Erledigter Punkt', checked: true, solution: null, checkedBy: null })])
+      again.tasks.updateTask(t.id, { askSolution: true })
+      expect(again.db.prepare('PRAGMA user_version').get()).toEqual({ user_version: MIGRATIONS.length })
+      again.db.close()
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   it('braucht keinen Versionssprung und bleibt in der Datei erhalten', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mindwiki-tasks-'))
     const file = path.join(dir, 'Wiki.db')

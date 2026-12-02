@@ -17,11 +17,12 @@ MindTodo hieß früher **MindWiki** und war ein Wiki als Mind Map. Seit Version 
 - **Aufgabe hinzufügen** oben in jeder Spalte (Name, optional Fälligkeit; das Feld bleibt für die nächste offen) oder *Neue Aufgabe* in der Kopfzeile. Neue Aufgaben stehen oben.
 - **Karten** zeigen Bezeichnungen, Priorität, Fälligkeit (überfällige Karten sind ganz rot), Checkliste („2/5“), Notizen, Kommentare, Anhänge (Büroklammer mit Anzahl) und die zugewiesenen Personen. Der Kreis vor dem Titel hakt die Aufgabe ab; erledigte klappen unten in der Spalte zusammen. Karten mit der Maus in einen anderen Bucket oder an eine andere Stelle ziehen.
 - **Bucket „Erledigt“:** Heißt ein Bucket *Erledigt*, wird jede Aufgabe, die man hineinzieht oder dort anlegt, automatisch abgehakt – zieht man sie wieder heraus, ist sie wieder offen. In diesem Bucket klappt nichts zusammen. Was schon vorher darin lag, bleibt, wie es ist.
+- **Lösung beim Abhaken:** In den Details über der Checkliste *Beim Abhaken nach Lösung fragen* einschalten (gilt je Aufgabe). Dann fragt MindTodo bei jedem abgehakten Punkt „Wie wurde es gelöst?“ – ohne Antwort bleibt der Punkt offen. Die Lösung steht danach grün unter dem Punkt, mit Name und Zeit; auf der Karte erscheint sie, wenn man mit der Maus über den Punkt fährt, und die Suche findet sie auch. Wird ein Punkt wieder geöffnet, ist die alte Lösung beim nächsten Abhaken vorgeschlagen. Eine kopierte Aufgabe übernimmt die Einstellung, aber keine Haken und Lösungen.
 - **Anhänge:** Dateien aus dem Explorer auf eine Karte oder in die Details ziehen, *Datei anhängen…* in den Details oder im Kontextmenü. Bis 50 MB pro Datei; Programme und Skripte (.exe, .bat, .ps1 …) sind aus Sicherheitsgründen gesperrt. Die Dateien liegen in der MindTodo-Datei (und damit in jeder Sicherung). *Öffnen* zeigt eine schreibgeschützte Kopie im passenden Programm, *Speichern unter…* legt eine Kopie ab. Eine kopierte Aufgabe behält ihre Anhänge.
 - **Rechtsklick auf eine Aufgabe** (Board oder Liste; auch „…“ auf der Karte) öffnet ein Kontextmenü: Status (Nicht begonnen, In Bearbeitung, Erledigt), Priorität, Fälligkeit (Heute, Morgen, Diese Woche, Nächste Woche, eigenes Datum, Datum entfernen), Zuweisen (Personen hinzufügen oder entfernen), Datei anhängen, kopieren und löschen. Entf löscht eine ausgewählte Karte nach Nachfrage.
 - **Details** (Klick auf die Karte): Titel, *Zuweisen* (alle Benutzer der Datei), *Bezeichnungen* (farbig, gelten für alle Aufgaben; dort auch anlegen, umbenennen, löschen), Bucket, Fortschritt (Nicht begonnen, In Bearbeitung, Erledigt), Priorität (Dringend, Wichtig, Mittel, Niedrig), Start- und Fälligkeitsdatum, Notizen, Checkliste, Anhänge und Kommentare. Alles speichert sofort. In jedem Datumsfeld genügt ein Buchstabe: **h** = heute, **m** = morgen, **n** = Freitag nächste Woche. *Auf Karte anzeigen* blendet Notizen oder die Checkliste (zum direkten Abhaken) auf der Karte ein.
 - **Gruppieren nach** Bucket, Fortschritt, Priorität, Zugewiesen an oder Fälligkeitsdatum. Auch dort lässt sich ziehen: in *Erledigt*, in *Dringend*, von einer Person zur anderen oder nach *Morgen*.
-- **Filter:** Suchfeld (Strg+F; sucht in Titel, Notizen, Checkliste, Bezeichnungen und Personen), *Mir zugewiesen* und *Filter* (Fälligkeit, Priorität, Bezeichnungen, Personen). **Liste** zeigt alle Aufgaben als Tabelle (überfällige Zeilen rot, Büroklammer mit Anzahl bei Anhängen); ein Klick auf eine Spaltenüberschrift sortiert.
+- **Filter:** Suchfeld (Strg+F; sucht in Titel, Notizen, Checkliste samt Lösungen, Bezeichnungen und Personen), *Mir zugewiesen* und *Filter* (Fälligkeit, Priorität, Bezeichnungen, Personen). **Liste** zeigt alle Aufgaben als Tabelle (überfällige Zeilen rot, Büroklammer mit Anzahl bei Anhängen); ein Klick auf eine Spaltenüberschrift sortiert.
 - Jeder angemeldete Benutzer darf Aufgaben anlegen und ändern – ohne Freigabe und ohne Verlauf, wie im Planner. Kommentare kann nur löschen, wer sie geschrieben hat.
 
 ### Installieren, Updates und Daten
@@ -65,7 +66,7 @@ MindTodo hieß früher **MindWiki** und war ein Wiki als Mind Map. Seit Version 
 | Rechtsklick, Umschalt+F10 | Kontextmenü der Aufgabe |
 | Entf | Ausgewählte Karte löschen |
 | h / m / n im Datumsfeld | Heute / morgen / Freitag nächste Woche |
-| Strg+Enter | Kommentar senden |
+| Strg+Enter | Kommentar senden, Lösung beim Abhaken bestätigen |
 | Strg+N / Strg+O | Neue Datei / Datei öffnen |
 | Strg+Umschalt+S | Sicherung erstellen |
 

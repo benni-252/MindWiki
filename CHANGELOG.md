@@ -2,6 +2,21 @@
 
 Jeder Abschnitt wird automatisch zur Beschreibung des Releases dieser Version (siehe `.github/workflows/windows-build.yml`).
 
+## 2.1.0
+
+**Neu: Beim Abhaken nach der Lösung fragen**
+- In den Details einer Aufgabe gibt es über der Checkliste die Einstellung **Beim Abhaken nach Lösung fragen**.
+- Ist sie an, fragt MindTodo bei jedem abgehakten Punkt „Wie wurde es gelöst?“. Ohne Antwort bleibt der Punkt offen (*Abbrechen*); Strg+Enter hakt ab.
+- Die Lösung steht danach grün unter dem Punkt – mit dem Namen, wer abgehakt hat, und wann. Auf der Karte erscheint sie beim Darüberfahren mit der Maus, und die Suche findet sie auch.
+- Wird ein Punkt wieder geöffnet, ist die alte Lösung beim nächsten Abhaken vorgeschlagen.
+- Gilt auch für das Abhaken direkt auf der Karte. Eine kopierte Aufgabe übernimmt die Einstellung, aber keine Haken und Lösungen.
+
+**Download**
+- `MindTodo-Setup-2.1.0.exe` – Installer (mit automatischen Updates)
+- `MindTodo-2.1.0-portable.exe` – ohne Installation starten
+
+MindTodo ergänzt die Datei beim Öffnen um drei Spalten für die Lösungen. Ältere Versionen (auch MindWiki ab 1.11) öffnen sie weiter, zeigen die Lösungen aber nicht und fragen nicht danach.
+
 ## 2.0.0
 
 **MindWiki heißt jetzt MindTodo – nur noch Aufgaben**

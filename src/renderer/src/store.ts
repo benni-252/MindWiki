@@ -50,6 +50,8 @@ interface State {
   dialog: DialogKind
   toasts: Toast[]
   confirmRequest: (ConfirmOptions & { resolve: (ok: boolean) => void }) | null
+  /** Offene Frage „Wie wurde es gelöst?“ beim Abhaken eines Punkts der Checkliste */
+  solutionRequest: { item: string; initial: string; resolve: (solution: string | null) => void } | null
   /** Bitte an die Mind Map, einen Knoten sichtbar zu machen (und ggf. hervorzuheben) */
   centerRequest: { id: number; nonce: number; flash: boolean } | null
   fitNonce: number
@@ -99,6 +101,8 @@ interface State {
   setDialog(dialog: DialogKind): void
   toast(text: string, kind?: Toast['kind']): void
   confirm(options: ConfirmOptions): Promise<boolean>
+  /** Fragt, wie ein Punkt gelöst wurde; null = abgebrochen */
+  askSolution(item: string, initial: string): Promise<string | null>
   requestFit(): void
 
   createChild(parentId: number, templateId?: string | null): Promise<void>
@@ -284,6 +288,7 @@ export const useWiki = create<State>((set, get) => {
     dialog: null,
     toasts: [],
     confirmRequest: null,
+    solutionRequest: null,
     centerRequest: null,
     fitNonce: 0,
     articleVersion: 0,
@@ -452,6 +457,21 @@ export const useWiki = create<State>((set, get) => {
       const id = ++toastId
       set({ toasts: [...get().toasts, { id, text, kind }] })
       setTimeout(() => set({ toasts: get().toasts.filter((t) => t.id !== id) }), kind === 'error' ? 6000 : 3000)
+    },
+
+    askSolution(item, initial) {
+      return new Promise<string | null>((resolve) => {
+        set({
+          solutionRequest: {
+            item,
+            initial,
+            resolve: (solution) => {
+              set({ solutionRequest: null })
+              resolve(solution)
+            }
+          }
+        })
+      })
     },
 
     confirm(options) {

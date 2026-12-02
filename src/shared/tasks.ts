@@ -61,7 +61,9 @@ export const TASK_LIMITS = {
   bucket: 80,
   label: 40,
   checkItem: 500,
-  comment: 5_000
+  comment: 5_000,
+  /** Wie ein Punkt der Checkliste gelöst wurde */
+  solution: 2_000
 } as const
 
 export const isTaskProgress = (v: unknown): v is TaskProgress => PROGRESS_ORDER.includes(v as TaskProgress)
