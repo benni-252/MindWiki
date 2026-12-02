@@ -3869,6 +3869,15 @@ input.fs-label::-webkit-calendar-picker-indicator {
   color: var(--muted);
   text-decoration: line-through;
 }
+.task-preview-checklist .wait-icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--warning);
+}
+.task-badge.waiting {
+  color: var(--warning);
+  font-weight: 600;
+}
 .task-meta {
   display: flex;
   align-items: center;
@@ -4492,30 +4501,66 @@ input.fs-label::-webkit-calendar-picker-indicator {
   padding: 1px 4px;
   border-radius: 6px;
 }
-/* Wie ein Punkt gelöst wurde: unter dem Punkt, bündig mit dem Text */
-.td-check-solution {
+/* Begründung unter dem Punkt, bündig mit dem Text: wie er gelöst wurde (grün) oder worauf er wartet (orange) */
+.td-check-reason {
   display: flex;
   align-items: flex-start;
   gap: 6px;
   flex-basis: 100%;
   margin: 0 0 6px 27px;
   padding: 6px 8px;
-  border-left: 3px solid var(--success);
+  border-left: 3px solid var(--tone);
   border-radius: 0 6px 6px 0;
-  background: var(--success-soft);
+  background: var(--tone-soft);
   color: var(--text-2);
   font-size: 12.5px;
 }
-.td-check-solution > svg {
+.td-check-reason.solution {
+  --tone: var(--success);
+  --tone-soft: var(--success-soft);
+}
+.td-check-reason.waiting {
+  --tone: var(--warning);
+  --tone-soft: var(--warning-soft);
+}
+.td-check-reason > svg {
   flex: none;
   margin-top: 2px;
-  color: var(--success);
+  color: var(--tone);
 }
-.td-check-solution p {
+.td-check-reason p {
   margin: 0;
   color: var(--text);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+/* „Auf Warten setzen“: erscheint beim Darüberfahren; wartet der Punkt, bleibt es als Hinweis stehen */
+.td-check-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+}
+.td-check:hover .td-check-wait,
+.td-check-wait:focus-visible {
+  opacity: 1;
+}
+.td-check-wait:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.td-check-wait.active {
+  background: var(--warning-soft);
+  color: var(--warning);
+  opacity: 1;
 }
 .td-section-options {
   display: inline-flex;
@@ -4523,18 +4568,21 @@ input.fs-label::-webkit-calendar-picker-indicator {
   justify-content: flex-end;
   gap: 4px 16px;
 }
-/* „Wie wurde es gelöst?“ */
-.solution-item {
+/* Begründung beim Abhaken oder Warten */
+.reason-item {
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 0 0 10px;
 }
-.solution-item > svg {
+.reason-item > svg {
   flex: none;
   color: var(--warning);
 }
-.solution-text {
+.reason-modal.solution .reason-item > svg {
+  color: var(--success);
+}
+.reason-text {
   width: 100%;
   min-height: 90px;
   padding: 8px 10px;
@@ -4546,7 +4594,7 @@ input.fs-label::-webkit-calendar-picker-indicator {
   font: inherit;
   resize: vertical;
 }
-.solution-text:focus {
+.reason-text:focus {
   border-color: var(--accent);
 }
 .td-check:hover {

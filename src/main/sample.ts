@@ -525,6 +525,11 @@ export function fillSampleTasks(store: WikiStore, now = new Date()): boolean {
       [purchase]
     )
 
+    // Ein Punkt, der auf etwas wartet
+    const newcomer = t.getTaskBoard().tasks.find((x) => x.title === 'Arbeitsplatz für neue Kollegin einrichten')
+    const phone = newcomer?.checklist.find((c) => c.text === 'Telefon einrichten')
+    if (phone) t.setTaskCheckItemWaiting(phone.id, 'Telefon ist bestellt – die Lieferung kommt am Donnerstag.')
+
     store.author = 'Ben'
     t.updateTask(toner, { progress: 'done' })
     t.addTaskComment(disk, 'Snapshot ist angelegt, der Datenträger ist auf 200 GB vergrößert. Partition mache ich nach der Mittagspause.')

@@ -78,8 +78,9 @@ export function matchesFilter(task: Task, filter: TaskFilter, board: TaskBoard, 
         ...task.assignees,
         ...labels,
         ...task.checklist.map((c) => c.text),
-        // Auch wie Punkte gelöst wurden
-        ...task.checklist.map((c) => (c.checked ? (c.solution ?? '') : ''))
+        // Auch wie Punkte gelöst wurden und worauf sie warten
+        ...task.checklist.map((c) => (c.checked ? (c.solution ?? '') : '')),
+        ...task.checklist.map((c) => (c.waiting ? (c.waitingReason ?? '') : ''))
       ].join('\n')
     )
     if (!tokens.every((t) => haystack.includes(t))) return false

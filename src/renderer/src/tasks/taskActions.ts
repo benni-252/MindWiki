@@ -1,7 +1,7 @@
 // Änderungen an einer Aufgabe – sofort sichtbar, dann in der Wiki-Datei gespeichert.
 
 import { attachmentProblem } from '../../../shared/attachments'
-import type { Task, TaskCheckItem, TaskPriority, TaskProgress } from '../../../shared/types'
+import type { Task, TaskBoard, TaskCheckItem, TaskPriority, TaskProgress } from '../../../shared/types'
 import { errorMessage, wiki } from '../api'
 import { useWiki } from '../store'
 import { patchInBoard } from './board'
@@ -20,28 +20,59 @@ export function setProgress(task: Task, progress: TaskProgress): void {
   )
 }
 
+/** Einen Punkt sofort anzeigen – vom aktuellen Board aus (während einer Frage kann sich die Aufgabe geändert haben) */
+const patchItem =
+  (taskId: number, itemId: number, patch: Partial<TaskCheckItem>) =>
+  (b: TaskBoard): TaskBoard => {
+    const current = b.tasks.find((t) => t.id === taskId)
+    if (!current) return b
+    return patchInBoard(b, taskId, { checklist: current.checklist.map((c) => (c.id === itemId ? { ...c, ...patch } : c)) })
+  }
+
 /**
  * Punkt der Checkliste abhaken oder wieder öffnen. Fragt die Aufgabe nach der Lösung, erscheint vorher
  * „Wie wurde es gelöst?“ (mit der früheren Lösung als Vorschlag); Abbrechen lässt den Punkt offen.
+ * Abhaken beendet auch das Warten.
  */
 export async function setCheckItem(task: Task, item: TaskCheckItem, checked: boolean): Promise<void> {
   const s = useWiki.getState()
   let solution: string | null = null
   if (checked && task.askSolution) {
-    solution = await s.askSolution(item.text, item.solution ?? '')
+    solution = await s.askReason('solution', item.text, item.solution ?? '')
     if (solution == null) return
   }
   const patch: Partial<TaskCheckItem> = checked
-    ? { checked, solution, checkedBy: s.userName, checkedAt: new Date().toISOString() }
+    ? { checked, solution, checkedBy: s.userName, checkedAt: new Date().toISOString(), waiting: false, waitingBy: null, waitingAt: null }
     : { checked, checkedBy: null, checkedAt: null }
+  await s.taskAct(() => wiki.setTaskCheckItemChecked(item.id, checked, solution), patchItem(task.id, item.id, patch))
+}
+
+/**
+ * Punkt auf Warten setzen – fragt immer „Worauf wird gewartet?“ (frühere Begründung als Vorschlag) – oder
+ * das Warten beenden. Ein abgehakter Punkt ist danach wieder offen.
+ */
+export async function setCheckItemWaiting(task: Task, item: TaskCheckItem, waiting: boolean): Promise<void> {
+  const s = useWiki.getState()
+  if (!waiting) {
+    await s.taskAct(
+      () => wiki.setTaskCheckItemWaiting(item.id, null),
+      patchItem(task.id, item.id, { waiting: false, waitingBy: null, waitingAt: null })
+    )
+    return
+  }
+  const reason = await s.askReason('waiting', item.text, item.waitingReason ?? '')
+  if (reason == null) return
   await s.taskAct(
-    () => wiki.setTaskCheckItemChecked(item.id, checked, solution),
-    // Vom aktuellen Board ausgehen: Während der Frage kann sich die Aufgabe geändert haben
-    (b) => {
-      const current = b.tasks.find((t) => t.id === task.id)
-      if (!current) return b
-      return patchInBoard(b, task.id, { checklist: current.checklist.map((c) => (c.id === item.id ? { ...c, ...patch } : c)) })
-    }
+    () => wiki.setTaskCheckItemWaiting(item.id, reason),
+    patchItem(task.id, item.id, {
+      waiting: true,
+      waitingReason: reason,
+      waitingBy: s.userName,
+      waitingAt: new Date().toISOString(),
+      checked: false,
+      checkedBy: null,
+      checkedAt: null
+    })
   )
 }
 

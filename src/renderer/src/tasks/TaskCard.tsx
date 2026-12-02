@@ -1,4 +1,4 @@
-import { Ellipsis, FileText, ListChecks, MessageSquare, Paperclip, StickyNote } from 'lucide-react'
+import { Ellipsis, FileText, Hourglass, ListChecks, MessageSquare, Paperclip, StickyNote } from 'lucide-react'
 import { useState, type DragEvent } from 'react'
 import type { Task, TaskBoard } from '../../../shared/types'
 import { hasFiles } from '../article/Attachments'
@@ -26,6 +26,7 @@ export function TaskCard({ task, board, today, dragging = false, onDragStart, on
   const [fileOver, setFileOver] = useState(false)
   const labels = task.labelIds.map((id) => board.labels.find((l) => l.id === id)).filter((l) => l != null)
   const checked = task.checklist.filter((c) => c.checked).length
+  const waiting = task.checklist.filter((c) => c.waiting).length
   const s = useWiki.getState()
 
 
@@ -115,14 +116,21 @@ export function TaskCard({ task, board, today, dragging = false, onDragStart, on
       {task.preview === 'checklist' && task.checklist.length > 0 && (
         <ul className="task-preview-checklist">
           {task.checklist.map((item) => (
-            <li key={item.id} className={item.checked ? 'checked' : ''}>
+            <li key={item.id} className={item.checked ? 'checked' : item.waiting ? 'waiting' : ''}>
               {/* Abhaken direkt auf der Karte, ohne die Details zu öffnen */}
               <label
-                title={item.checked && item.solution ? `Gelöst: ${item.solution}` : undefined}
+                title={
+                  item.checked && item.solution
+                    ? `Gelöst: ${item.solution}`
+                    : item.waiting
+                      ? `Wartet: ${item.waitingReason ?? ''}`
+                      : undefined
+                }
                 onClick={(e) => e.stopPropagation()}
               >
                 <input type="checkbox" checked={item.checked} onChange={(e) => void setCheckItem(task, item, e.target.checked)} />
                 <span>{item.text}</span>
+                {item.waiting && <Hourglass className="wait-icon" size={12} aria-label="wartet" />}
               </label>
             </li>
           ))}
@@ -136,6 +144,12 @@ export function TaskCard({ task, board, today, dragging = false, onDragStart, on
           <span className={`task-badge ${checked === task.checklist.length ? 'complete' : ''}`} title="Checkliste">
             <ListChecks size={14} />
             {checked}/{task.checklist.length}
+          </span>
+        )}
+        {waiting > 0 && (
+          <span className="task-badge waiting" title={`${waiting} ${waiting === 1 ? 'Punkt wartet' : 'Punkte warten'}`}>
+            <Hourglass size={14} />
+            {waiting}
           </span>
         )}
         {task.notes && task.preview !== 'notes' && (

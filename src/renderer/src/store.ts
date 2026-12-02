@@ -19,6 +19,9 @@ export type DialogKind =
   | 'about'
   | null
 
+/** Begründung zu einem Punkt der Checkliste: wie er gelöst wurde oder worauf er wartet */
+export type ReasonKind = 'solution' | 'waiting'
+
 export interface ConfirmOptions {
   title: string
   message: string
@@ -50,8 +53,8 @@ interface State {
   dialog: DialogKind
   toasts: Toast[]
   confirmRequest: (ConfirmOptions & { resolve: (ok: boolean) => void }) | null
-  /** Offene Frage „Wie wurde es gelöst?“ beim Abhaken eines Punkts der Checkliste */
-  solutionRequest: { item: string; initial: string; resolve: (solution: string | null) => void } | null
+  /** Offene Frage nach einer Begründung („Wie wurde es gelöst?“ / „Worauf wird gewartet?“) */
+  reasonRequest: { kind: ReasonKind; item: string; initial: string; resolve: (reason: string | null) => void } | null
   /** Bitte an die Mind Map, einen Knoten sichtbar zu machen (und ggf. hervorzuheben) */
   centerRequest: { id: number; nonce: number; flash: boolean } | null
   fitNonce: number
@@ -101,8 +104,8 @@ interface State {
   setDialog(dialog: DialogKind): void
   toast(text: string, kind?: Toast['kind']): void
   confirm(options: ConfirmOptions): Promise<boolean>
-  /** Fragt, wie ein Punkt gelöst wurde; null = abgebrochen */
-  askSolution(item: string, initial: string): Promise<string | null>
+  /** Fragt nach der Begründung zu einem Punkt; null = abgebrochen */
+  askReason(kind: ReasonKind, item: string, initial: string): Promise<string | null>
   requestFit(): void
 
   createChild(parentId: number, templateId?: string | null): Promise<void>
@@ -288,7 +291,7 @@ export const useWiki = create<State>((set, get) => {
     dialog: null,
     toasts: [],
     confirmRequest: null,
-    solutionRequest: null,
+    reasonRequest: null,
     centerRequest: null,
     fitNonce: 0,
     articleVersion: 0,
@@ -459,15 +462,16 @@ export const useWiki = create<State>((set, get) => {
       setTimeout(() => set({ toasts: get().toasts.filter((t) => t.id !== id) }), kind === 'error' ? 6000 : 3000)
     },
 
-    askSolution(item, initial) {
+    askReason(kind, item, initial) {
       return new Promise<string | null>((resolve) => {
         set({
-          solutionRequest: {
+          reasonRequest: {
+            kind,
             item,
             initial,
-            resolve: (solution) => {
-              set({ solutionRequest: null })
-              resolve(solution)
+            resolve: (reason) => {
+              set({ reasonRequest: null })
+              resolve(reason)
             }
           }
         })

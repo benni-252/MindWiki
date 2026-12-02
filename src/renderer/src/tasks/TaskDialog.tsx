@@ -1,4 +1,20 @@
-import { ArrowDown, ArrowUp, Check, Copy, FileText, Lightbulb, Link2, Pencil, Plus, Send, Tag, Trash2, UserPlus, X } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Copy,
+  FileText,
+  Hourglass,
+  Lightbulb,
+  Link2,
+  Pencil,
+  Plus,
+  Send,
+  Tag,
+  Trash2,
+  UserPlus,
+  X
+} from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LABEL_COLORS, PRIORITY_LABEL, PRIORITY_ORDER, PROGRESS_LABEL, PROGRESS_ORDER, TASK_LIMITS } from '../../../shared/tasks'
 import type { Task, TaskBoard, TaskCheckItem, TaskComment, TaskLabel, TaskPatch, TaskPriority, TaskProgress } from '../../../shared/types'
@@ -10,7 +26,7 @@ import { pathTo } from '../treeUtils'
 import { moveInBoard, patchInBoard } from './board'
 import { DATE_KEY_HINT, todayString } from './dates'
 import { Avatar, dateKeys, LabelChip, PriorityIcon, ProgressIcon, useDismiss } from './parts'
-import { copyTask, deleteTask, setCheckItem, setProgress } from './taskActions'
+import { copyTask, deleteTask, setCheckItem, setCheckItemWaiting, setProgress } from './taskActions'
 import { TaskAttachments } from './TaskAttachments'
 
 type Popover = 'assign' | 'labels' | 'article' | null
@@ -365,7 +381,7 @@ function CheckRow({ task, item, index, count }: { task: Task; item: TaskCheckIte
     )
   }
   return (
-    <li className={`td-check ${item.checked ? 'checked' : ''}`}>
+    <li className={`td-check ${item.checked ? 'checked' : ''} ${item.waiting ? 'waiting' : ''}`}>
       <input
         type="checkbox"
         checked={item.checked}
@@ -391,6 +407,17 @@ function CheckRow({ task, item, index, count }: { task: Task; item: TaskCheckIte
           }
         }}
       />
+      {/* Zweite Möglichkeit neben dem Abhaken: auf Warten setzen (immer mit Begründung) */}
+      <button
+        className={`td-check-wait ${item.waiting ? 'active' : ''}`}
+        title={item.waiting ? 'Warten beenden' : 'Auf Warten setzen…'}
+        aria-label={item.waiting ? `${item.text}: Warten beenden` : `${item.text} auf Warten setzen`}
+        aria-pressed={item.waiting}
+        onClick={() => void setCheckItemWaiting(task, item, !item.waiting)}
+      >
+        <Hourglass size={13} />
+        {item.waiting && <span>Wartet</span>}
+      </button>
       <span className="td-check-actions">
         <button title="Nach oben" disabled={index === 0} onClick={() => void s.taskAct(() => wiki.moveTaskCheckItem(item.id, -1))}>
           <ArrowUp size={13} />
@@ -406,9 +433,23 @@ function CheckRow({ task, item, index, count }: { task: Task; item: TaskCheckIte
           <X size={13} />
         </button>
       </span>
+      {/* Worauf der Punkt wartet */}
+      {item.waiting && (
+        <div className="td-check-reason waiting" aria-label={`Wartet: ${item.text}`}>
+          <Hourglass size={13} />
+          <div>
+            <p>{item.waitingReason}</p>
+            {item.waitingBy && item.waitingAt && (
+              <span className="muted small">
+                Wartet seit {stamp(item.waitingAt)} · {item.waitingBy}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
       {/* Wie es gelöst wurde – zum Nachlesen, solange der Punkt abgehakt ist */}
       {item.checked && item.solution && (
-        <div className="td-check-solution" aria-label={`Lösung zu ${item.text}`}>
+        <div className="td-check-reason solution" aria-label={`Lösung zu ${item.text}`}>
           <Lightbulb size={13} />
           <div>
             <p>{item.solution}</p>

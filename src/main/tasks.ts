@@ -161,7 +161,8 @@ export class TaskStore implements TaskRpc {
     }
     const checklists = new Map<number, TaskCheckItem[]>()
     for (const r of this.all<Row>(
-      'SELECT id, task_id, text, checked, solution, checked_by, checked_at FROM task_checklist ORDER BY position, id'
+      `SELECT id, task_id, text, checked, solution, checked_by, checked_at, waiting_reason, waiting_by, waiting_at
+         FROM task_checklist ORDER BY position, id`
     )) {
       const item: TaskCheckItem = {
         id: r.id as number,
@@ -171,7 +172,12 @@ export class TaskStore implements TaskRpc {
         solution: (r.solution as string | null) ?? null,
         // Ältere Versionen haken ab, ohne Person und Zeit zu setzen – dann lieber nichts anzeigen
         checkedBy: r.checked ? ((r.checked_by as string | null) ?? null) : null,
-        checkedAt: r.checked ? ((r.checked_at as string | null) ?? null) : null
+        checkedAt: r.checked ? ((r.checked_at as string | null) ?? null) : null,
+        // Ältere Versionen kennen das Warten nicht: Wer dort abhakt, beendet es damit
+        waiting: !r.checked && r.waiting_at != null,
+        waitingReason: (r.waiting_reason as string | null) ?? null,
+        waitingBy: !r.checked && r.waiting_at != null ? ((r.waiting_by as string | null) ?? null) : null,
+        waitingAt: !r.checked ? ((r.waiting_at as string | null) ?? null) : null
       }
       checklists.set(item.taskId, [...(checklists.get(item.taskId) ?? []), item])
     }
@@ -498,9 +504,35 @@ export class TaskStore implements TaskRpc {
       throw new WikiError(`Die Lösung ist zu lang (höchstens ${TASK_LIMITS.solution} Zeichen).`)
     }
     if (item.ask && !text) throw new WikiError('Bitte kurz beschreiben, wie es gelöst wurde.')
+    // Abgehakt wartet nichts mehr; die Begründung bleibt als Vorschlag stehen
     this.run(
-      'UPDATE task_checklist SET checked = 1, solution = ?, checked_by = ?, checked_at = ? WHERE id = ?',
+      `UPDATE task_checklist SET checked = 1, solution = ?, checked_by = ?, checked_at = ?, waiting_by = NULL, waiting_at = NULL
+        WHERE id = ?`,
       text || null,
+      this.author(),
+      this.now(),
+      id
+    )
+  }
+
+  setTaskCheckItemWaiting(id: number, reason: string | null): void {
+    this.requireCheckItem(id)
+    if (reason === null) {
+      // Warten beenden – die Begründung bleibt als Vorschlag fürs nächste Mal
+      this.run('UPDATE task_checklist SET waiting_by = NULL, waiting_at = NULL WHERE id = ?', id)
+      return
+    }
+    if (typeof reason !== 'string') throw new WikiError('Ungültige Begründung.')
+    const text = reason.trim()
+    if (!text) throw new WikiError('Bitte kurz begründen, worauf gewartet wird.')
+    if (text.length > TASK_LIMITS.waiting) {
+      throw new WikiError(`Die Begründung ist zu lang (höchstens ${TASK_LIMITS.waiting} Zeichen).`)
+    }
+    // Ein abgehakter Punkt ist danach wieder offen
+    this.run(
+      `UPDATE task_checklist SET waiting_reason = ?, waiting_by = ?, waiting_at = ?, checked = 0, checked_by = NULL, checked_at = NULL
+        WHERE id = ?`,
+      text,
       this.author(),
       this.now(),
       id
