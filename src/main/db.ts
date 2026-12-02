@@ -240,6 +240,31 @@ export const OPTIONAL_TABLES = `
   CREATE INDEX IF NOT EXISTS idx_task_attachments_file ON task_attachments(file_id);
 `
 
+/**
+ * Zusatzspalten ohne Versionssprung – wie OPTIONAL_TABLES: ältere Versionen übergehen sie.
+ * Nur anhängen; jede Spalte braucht einen Standardwert oder darf NULL sein.
+ */
+export const OPTIONAL_COLUMNS: [table: string, column: string, definition: string][] = [
+  // Beim Abhaken nach der Lösung fragen (je Aufgabe) – und was, wer, wann beim Punkt
+  ['tasks', 'ask_solution', 'INTEGER NOT NULL DEFAULT 0'],
+  ['task_checklist', 'solution', 'TEXT'],
+  ['task_checklist', 'checked_by', 'TEXT'],
+  ['task_checklist', 'checked_at', 'TEXT']
+]
+
+function addOptionalColumns(db: DatabaseSync): void {
+  for (const [table, column, definition] of OPTIONAL_COLUMNS) {
+    const columns = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]
+    if (columns.some((c) => c.name === column)) continue
+    try {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`)
+    } catch (err) {
+      // Ein anderer Rechner hat die Spalte im selben Moment angelegt
+      if (!/duplicate column/i.test(String(err))) throw err
+    }
+  }
+}
+
 export class NotAWikiError extends Error {}
 
 /** Wartezeit bei gesperrter Datei; MINDWIKI_BUSY_TIMEOUT_MS verkürzt sie in automatischen Tests. */
@@ -302,6 +327,7 @@ export function openDatabase(file: string, rootTitle: string): DatabaseSync {
     }
 
     db.exec(OPTIONAL_TABLES)
+    addOptionalColumns(db)
     db.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES ('app', ?)").run(APP_MARKER)
     // Jedes Wiki hat einen Admin; anfangs mit dem Passwort „admin“
     const users = db.prepare('SELECT COUNT(*) AS n FROM users').get() as { n: number }

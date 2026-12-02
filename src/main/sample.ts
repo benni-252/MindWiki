@@ -483,7 +483,15 @@ export function fillSampleTasks(store: WikiStore, now = new Date()): boolean {
         ['Störungsmeldung schließen', false]
       ]
     )
-    t.updateTask(disk, { preview: 'checklist', startDate: day(-1) })
+    t.updateTask(disk, { preview: 'checklist', startDate: day(-1), askSolution: true })
+    // Wie die erledigten Punkte gelöst wurden (fragt die Aufgabe beim Abhaken)
+    const solutions: Record<string, string> = {
+      'Snapshot der VM anlegen': 'Snapshot „vor Laufwerk D“ im vCenter angelegt – wird am Freitag wieder gelöscht.',
+      'Datenträger in der VM vergrößern': 'Im vCenter von 120 auf 200 GB erweitert, im laufenden Betrieb.'
+    }
+    for (const item of t.getTaskBoard().tasks.find((x) => x.id === disk)?.checklist ?? []) {
+      if (solutions[item.text]) t.setTaskCheckItemChecked(item.id, true, solutions[item.text])
+    }
     add(
       week,
       'Arbeitsplatz für neue Kollegin einrichten',

@@ -21,6 +21,7 @@ import { UsersDialog } from './dialogs/UsersDialog'
 import { LoginScreen } from './LoginScreen'
 import { MindMap } from './mindmap/MindMap'
 import { useWiki } from './store'
+import { SolutionDialog } from './tasks/SolutionDialog'
 import { TaskDialog } from './tasks/TaskDialog'
 import { TasksView } from './tasks/TasksView'
 import { TopBar } from './TopBar'
@@ -232,6 +233,7 @@ export function App(): React.JSX.Element {
         {dialog === 'update' && <UpdateDialog />}
         {dialog === 'shortcuts' && <ShortcutsDialog />}
         {dialog === 'about' && <AboutDialog />}
+        <SolutionDialog />
         <ConfirmDialog />
         <ProxyLoginDialog />
         <Toasts />
@@ -287,6 +289,7 @@ export function App(): React.JSX.Element {
         {dialog === 'update' && <UpdateDialog />}
         {dialog === 'shortcuts' && <ShortcutsDialog />}
         {dialog === 'about' && <AboutDialog />}
+        <SolutionDialog />
         <ConfirmDialog />
         <ProxyLoginDialog />
         <Toasts />

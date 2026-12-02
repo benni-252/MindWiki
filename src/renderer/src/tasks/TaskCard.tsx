@@ -1,13 +1,12 @@
 import { Ellipsis, FileText, ListChecks, MessageSquare, Paperclip, StickyNote } from 'lucide-react'
 import { useState, type DragEvent } from 'react'
 import type { Task, TaskBoard } from '../../../shared/types'
-import { wiki } from '../api'
 import { hasFiles } from '../article/Attachments'
 import { WIKI } from '../features'
 import { useWiki } from '../store'
-import { isOverdue, patchInBoard } from './board'
+import { isOverdue } from './board'
 import { Avatars, DueChip, LabelChip, PriorityIcon, ProgressIcon } from './parts'
-import { attachFilesToTask, deleteTask, setProgress } from './taskActions'
+import { attachFilesToTask, deleteTask, setCheckItem, setProgress } from './taskActions'
 import { useTaskMenu } from './TaskMenu'
 
 interface Props {
@@ -29,15 +28,6 @@ export function TaskCard({ task, board, today, dragging = false, onDragStart, on
   const checked = task.checklist.filter((c) => c.checked).length
   const s = useWiki.getState()
 
-  const toggleItem = (id: number, value: boolean): void => {
-    void s.taskAct(
-      () => wiki.setTaskCheckItemChecked(id, value),
-      (b) =>
-        patchInBoard(b, task.id, {
-          checklist: task.checklist.map((c) => (c.id === id ? { ...c, checked: value } : c))
-        })
-    )
-  }
 
   return (
     <div
@@ -127,8 +117,11 @@ export function TaskCard({ task, board, today, dragging = false, onDragStart, on
           {task.checklist.map((item) => (
             <li key={item.id} className={item.checked ? 'checked' : ''}>
               {/* Abhaken direkt auf der Karte, ohne die Details zu öffnen */}
-              <label onClick={(e) => e.stopPropagation()}>
-                <input type="checkbox" checked={item.checked} onChange={(e) => toggleItem(item.id, e.target.checked)} />
+              <label
+                title={item.checked && item.solution ? `Gelöst: ${item.solution}` : undefined}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <input type="checkbox" checked={item.checked} onChange={(e) => void setCheckItem(task, item, e.target.checked)} />
                 <span>{item.text}</span>
               </label>
             </li>

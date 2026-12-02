@@ -71,7 +71,16 @@ export function matchesFilter(task: Task, filter: TaskFilter, board: TaskBoard, 
   if (tokens.length > 0) {
     const labels = task.labelIds.map((id) => board.labels.find((l) => l.id === id)?.name ?? '')
     const haystack = fold(
-      [task.title, task.notes, task.articleTitle ?? '', ...task.assignees, ...labels, ...task.checklist.map((c) => c.text)].join('\n')
+      [
+        task.title,
+        task.notes,
+        task.articleTitle ?? '',
+        ...task.assignees,
+        ...labels,
+        ...task.checklist.map((c) => c.text),
+        // Auch wie Punkte gelöst wurden
+        ...task.checklist.map((c) => (c.checked ? (c.solution ?? '') : ''))
+      ].join('\n')
     )
     if (!tokens.every((t) => haystack.includes(t))) return false
   }

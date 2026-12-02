@@ -4487,9 +4487,67 @@ input.fs-label::-webkit-calendar-picker-indicator {
 .td-check {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 0 8px;
   padding: 1px 4px;
   border-radius: 6px;
+}
+/* Wie ein Punkt gelöst wurde: unter dem Punkt, bündig mit dem Text */
+.td-check-solution {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  flex-basis: 100%;
+  margin: 0 0 6px 27px;
+  padding: 6px 8px;
+  border-left: 3px solid var(--success);
+  border-radius: 0 6px 6px 0;
+  background: var(--success-soft);
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+.td-check-solution > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--success);
+}
+.td-check-solution p {
+  margin: 0;
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.td-section-options {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 16px;
+}
+/* „Wie wurde es gelöst?“ */
+.solution-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.solution-item > svg {
+  flex: none;
+  color: var(--warning);
+}
+.solution-text {
+  width: 100%;
+  min-height: 90px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  outline: none;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+.solution-text:focus {
+  border-color: var(--accent);
 }
 .td-check:hover {
   background: var(--surface-2);

@@ -1,7 +1,7 @@
 // Änderungen an einer Aufgabe – sofort sichtbar, dann in der Wiki-Datei gespeichert.
 
 import { attachmentProblem } from '../../../shared/attachments'
-import type { Task, TaskPriority, TaskProgress } from '../../../shared/types'
+import type { Task, TaskCheckItem, TaskPriority, TaskProgress } from '../../../shared/types'
 import { errorMessage, wiki } from '../api'
 import { useWiki } from '../store'
 import { patchInBoard } from './board'
@@ -17,6 +17,31 @@ export function setProgress(task: Task, progress: TaskProgress): void {
         completedBy: done ? (task.completedBy ?? userName) : null,
         completedAt: done ? (task.completedAt ?? new Date().toISOString()) : null
       })
+  )
+}
+
+/**
+ * Punkt der Checkliste abhaken oder wieder öffnen. Fragt die Aufgabe nach der Lösung, erscheint vorher
+ * „Wie wurde es gelöst?“ (mit der früheren Lösung als Vorschlag); Abbrechen lässt den Punkt offen.
+ */
+export async function setCheckItem(task: Task, item: TaskCheckItem, checked: boolean): Promise<void> {
+  const s = useWiki.getState()
+  let solution: string | null = null
+  if (checked && task.askSolution) {
+    solution = await s.askSolution(item.text, item.solution ?? '')
+    if (solution == null) return
+  }
+  const patch: Partial<TaskCheckItem> = checked
+    ? { checked, solution, checkedBy: s.userName, checkedAt: new Date().toISOString() }
+    : { checked, checkedBy: null, checkedAt: null }
+  await s.taskAct(
+    () => wiki.setTaskCheckItemChecked(item.id, checked, solution),
+    // Vom aktuellen Board ausgehen: Während der Frage kann sich die Aufgabe geändert haben
+    (b) => {
+      const current = b.tasks.find((t) => t.id === task.id)
+      if (!current) return b
+      return patchInBoard(b, task.id, { checklist: current.checklist.map((c) => (c.id === item.id ? { ...c, ...patch } : c)) })
+    }
   )
 }
 
