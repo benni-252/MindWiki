@@ -2,6 +2,20 @@
 
 Jeder Abschnitt wird automatisch zur Beschreibung des Releases dieser Version (siehe `.github/workflows/windows-build.yml`).
 
+## 2.3.0
+
+**Neu: Links in den Notizen öffnen im Browser**
+- Adressen wie `https://…` oder `www.…` einfach in die Notizen einer Aufgabe schreiben oder einfügen.
+- Unter den Notizen erscheint jeder Link als Knopf – ein Klick öffnet ihn im Standardbrowser. Im Text selbst geht es mit Strg+Klick.
+- Zeigt die Karte die Notizen an (*Auf Karte anzeigen*), sind die Links dort direkt anklickbar.
+- Satzzeichen am Ende („…/handbuch.“) gehören nicht zum Link; `www.…` öffnet mit https.
+
+**Download**
+- `MindTodo-Setup-2.3.0.exe` – Installer (mit automatischen Updates)
+- `MindTodo-2.3.0-portable.exe` – ohne Installation starten
+
+Keine Änderung an der Datei.
+
 ## 2.2.0
 
 **Neu: Punkte der Checkliste auf Warten setzen**

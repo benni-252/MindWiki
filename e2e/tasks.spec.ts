@@ -818,3 +818,72 @@ test('Checkliste: Punkt mit Begründung auf Warten setzen', async () => {
   }
 })
 
+test('Links in den Notizen öffnen im Browser', async () => {
+  const dir = makeWorkDir()
+  const file = path.join(dir, 'Links.db')
+  try {
+    const setup = new WikiStore(openDatabase(file, 'Team'), 'admin')
+    const id = setup.tasks.createTask(setup.tasks.createBucket('Zu erledigen'), 'Drucker 1. OG reparieren')
+    setup.tasks.updateTask(id, {
+      notes: 'Ticket: https://helpdesk.firma.example/ticket/4711\nHandbuch: www.hersteller.example/handbuch.',
+      preview: 'notes'
+    })
+    setup.db.close()
+
+    const { app, page } = await launch(dir, 'Links.db', MINDTODO)
+    running = app
+    // Statt des Browsers: merken, was geöffnet würde
+    await app.evaluate(({ shell }) => {
+      const g = globalThis as unknown as { opened: string[] }
+      g.opened = []
+      shell.openExternal = async (url: string) => {
+        g.opened.push(url)
+      }
+    })
+    const opened = () => app.evaluate(() => (globalThis as unknown as { opened: string[] }).opened)
+
+    // Auf der Karte: Link anklickbar, die Details gehen dabei nicht auf
+    const printer = card(page, 'Drucker 1. OG reparieren')
+    await printer.locator('.task-preview-notes a', { hasText: 'helpdesk' }).click()
+    await expect.poll(opened).toEqual(['https://helpdesk.firma.example/ticket/4711'])
+    await expect(page.locator('.task-modal')).toHaveCount(0)
+
+    // In den Details: jeder Link als Knopf unter den Notizen (www. bekommt https://, ohne Punkt am Ende)
+    await printer.locator('.task-title').click()
+    const details = page.locator('.task-modal')
+    const links = details.getByLabel('Links in den Notizen')
+    await expect(links.getByRole('button')).toHaveText(['helpdesk.firma.example/ticket/4711', 'www.hersteller.example/handbuch'])
+    await links.getByRole('button', { name: 'www.hersteller.example/handbuch' }).click()
+    await expect.poll(opened).toEqual(['https://helpdesk.firma.example/ticket/4711', 'https://www.hersteller.example/handbuch'])
+
+    // Neuer Link: sofort als Knopf da, Strg+Klick im Text öffnet ihn auch
+    const notes = details.getByLabel('Notizen', { exact: true })
+    await notes.fill('Ticket: https://helpdesk.firma.example/ticket/4711\nAngebot: https://shop.example/angebot?nr=17 (gültig bis Freitag)')
+    await expect(links.getByRole('button')).toHaveText(['helpdesk.firma.example/ticket/4711', 'shop.example/angebot?nr=17'])
+    await page.waitForTimeout(200)
+    await page.screenshot({ path: path.join(shots, 'notizen-links.png') })
+    await notes.evaluate((el: HTMLTextAreaElement) => {
+      const at = el.value.indexOf('shop.example') + 3
+      el.setSelectionRange(at, at)
+    })
+    await notes.dispatchEvent('click', { ctrlKey: true })
+    await expect.poll(async () => (await opened()).at(-1)).toBe('https://shop.example/angebot?nr=17')
+    // Ohne Strg passiert beim Klick nichts
+    const count = (await opened()).length
+    await notes.dispatchEvent('click')
+    await page.waitForTimeout(200)
+    expect(await opened()).toHaveLength(count)
+
+    await details.getByRole('button', { name: 'Fertig' }).click()
+    await expect(printer.locator('.task-preview-notes a')).toHaveText([
+      'https://helpdesk.firma.example/ticket/4711',
+      'https://shop.example/angebot?nr=17'
+    ])
+    await expect(page.locator('.toast.error')).toHaveCount(0)
+    await app.close()
+    running = null
+  } finally {
+    removeDir(dir)
+  }
+})
+

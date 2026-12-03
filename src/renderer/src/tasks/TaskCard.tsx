@@ -5,6 +5,7 @@ import { hasFiles } from '../article/Attachments'
 import { WIKI } from '../features'
 import { useWiki } from '../store'
 import { isOverdue } from './board'
+import { LinkedText } from './LinkedText'
 import { Avatars, DueChip, LabelChip, PriorityIcon, ProgressIcon } from './parts'
 import { attachFilesToTask, deleteTask, setCheckItem, setProgress } from './taskActions'
 import { useTaskMenu } from './TaskMenu'
@@ -112,7 +113,11 @@ export function TaskCard({ task, board, today, dragging = false, onDragStart, on
         </button>
       </div>
 
-      {task.preview === 'notes' && task.notes && <p className="task-preview-notes">{task.notes}</p>}
+      {task.preview === 'notes' && task.notes && (
+        <p className="task-preview-notes">
+          <LinkedText text={task.notes} />
+        </p>
+      )}
       {task.preview === 'checklist' && task.checklist.length > 0 && (
         <ul className="task-preview-checklist">
           {task.checklist.map((item) => (

@@ -4481,6 +4481,35 @@ input.fs-label::-webkit-calendar-picker-indicator {
   max-height: 320px;
   field-sizing: content;
 }
+/* Links aus den Notizen: ein Klick öffnet sie im Browser */
+.td-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.td-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  color: var(--accent);
+  font-size: 12.5px;
+}
+.td-link span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* Anklickbarer Link mitten im Text (z. B. Notizen auf der Karte) */
+.text-link {
+  color: var(--accent);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.text-link:hover {
+  color: color-mix(in srgb, var(--accent) 80%, var(--text));
+}
 .td-comment-new textarea {
   min-height: 56px;
 }

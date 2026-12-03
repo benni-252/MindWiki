@@ -3,6 +3,7 @@ import {
   ArrowUp,
   Check,
   Copy,
+  ExternalLink,
   FileText,
   Hourglass,
   Lightbulb,
@@ -25,6 +26,7 @@ import { useWiki } from '../store'
 import { pathTo } from '../treeUtils'
 import { moveInBoard, patchInBoard } from './board'
 import { DATE_KEY_HINT, todayString } from './dates'
+import { findLinks, linkAt, openLink, shortLink } from './links'
 import { Avatar, dateKeys, LabelChip, PriorityIcon, ProgressIcon, useDismiss } from './parts'
 import { copyTask, deleteTask, setCheckItem, setCheckItemWaiting, setProgress } from './taskActions'
 import { TaskAttachments } from './TaskAttachments'
@@ -581,6 +583,24 @@ function Comments({ task }: { task: Task }): React.JSX.Element {
   )
 }
 
+// ---------- Links in den Notizen ----------
+
+/** Alle Links aus den Notizen als Knöpfe, die sie im Browser öffnen (jede Adresse einmal) */
+function NoteLinks({ text }: { text: string }): React.JSX.Element | null {
+  const links = findLinks(text).filter((l, i, all) => all.findIndex((x) => x.href === l.href) === i)
+  if (links.length === 0) return null
+  return (
+    <div className="td-links" aria-label="Links in den Notizen">
+      {links.map((l) => (
+        <button key={l.href} className="chip td-link" title={`${l.href} – im Browser öffnen`} onClick={() => openLink(l.href)}>
+          <ExternalLink size={13} />
+          <span>{shortLink(l.href)}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
 // ---------- Dialog ----------
 
 export function TaskDialog({ id }: { id: number }): React.JSX.Element | null {
@@ -847,11 +867,22 @@ export function TaskDialog({ id }: { id: number }): React.JSX.Element | null {
             className="td-notes"
             value={notes.value}
             maxLength={TASK_LIMITS.notes}
-            placeholder="Beschreibung oder Notiz hinzufügen"
+            placeholder="Beschreibung oder Notiz hinzufügen – Links (https://…) lassen sich danach im Browser öffnen"
+            title="Strg+Klick auf einen Link öffnet ihn im Browser"
             aria-label="Notizen"
             onChange={(e) => notes.change(e.target.value)}
             onBlur={() => void notes.commit()}
+            onClick={(e) => {
+              // Strg+Klick auf einen Link im Text öffnet ihn – wie im Editor der Artikel
+              if (!e.ctrlKey && !e.metaKey) return
+              const link = linkAt(e.currentTarget.value, e.currentTarget.selectionStart)
+              if (link) {
+                e.preventDefault()
+                openLink(link.href)
+              }
+            }}
           />
+          <NoteLinks text={notes.value} />
         </section>
 
         <section className="td-section">

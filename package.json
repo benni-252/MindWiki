@@ -1,7 +1,7 @@
 {
   "name": "mindtodo",
   "productName": "MindTodo",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Aufgaben fürs Team wie im Planner – in einer gemeinsamen Datei",
   "author": "Benjamin",
   "private": true,
