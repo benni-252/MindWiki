@@ -2,6 +2,19 @@
 
 Jeder Abschnitt wird automatisch zur Beschreibung des Releases dieser Version (siehe `.github/workflows/windows-build.yml`).
 
+## 2.3.1
+
+**Links auch in Lösung und Begründung fürs Warten**
+- Links in der Lösung beim Abhaken („Wie wurde es gelöst?“) und in der Begründung fürs Warten („Worauf wird gewartet?“) öffnen jetzt ebenfalls im Browser.
+- Schon im Dialog erscheint jeder Link als Knopf darunter, im Textfeld geht auch Strg+Klick.
+- Unter dem Punkt (grün bzw. orange) sind die Links danach direkt anklickbar.
+
+**Download**
+- `MindTodo-Setup-2.3.1.exe` – Installer (mit automatischen Updates)
+- `MindTodo-2.3.1-portable.exe` – ohne Installation starten
+
+Keine Änderung an der Datei.
+
 ## 2.3.0
 
 **Neu: Links in den Notizen öffnen im Browser**

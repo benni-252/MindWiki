@@ -25,7 +25,7 @@ const ALL_SHORTCUTS: [string, string, boolean?][] = [
   ['Entf', 'Ausgewählte Karte löschen'],
   ['h / m / n im Datumsfeld', 'Heute / morgen / Freitag nächste Woche'],
   ['Strg+Enter', 'Kommentar senden, Lösung oder Begründung bestätigen'],
-  ['Strg+Klick in den Notizen', 'Link im Browser öffnen'],
+  ['Strg+Klick in Notizen, Lösung oder Begründung', 'Link im Browser öffnen'],
   ['Ziehen einer Karte', 'In anderen Bucket / andere Spalte (nach „Erledigt“: abgehakt)'],
   ['Datei auf eine Karte ziehen', 'An die Aufgabe anhängen'],
   ['Allgemein', ''],
