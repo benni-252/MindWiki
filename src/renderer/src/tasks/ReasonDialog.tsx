@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { TASK_LIMITS } from '../../../shared/tasks'
 import { Modal } from '../dialogs/Modal'
 import { useWiki, type ReasonKind } from '../store'
+import { LinkButtons, openLinkOnCtrlClick } from './LinkedText'
 
 const TEXTS: Record<
   ReasonKind,
@@ -70,7 +71,9 @@ export function ReasonDialog(): React.JSX.Element | null {
         maxLength={t.max}
         placeholder={t.placeholder}
         aria-label={t.label}
+        title="Strg+Klick auf einen Link öffnet ihn im Browser"
         onChange={(e) => setText(e.target.value)}
+        onClick={openLinkOnCtrlClick}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
             e.preventDefault()
@@ -78,8 +81,9 @@ export function ReasonDialog(): React.JSX.Element | null {
           }
         }}
       />
+      <LinkButtons text={text} label={`Links in der ${t.label}`} />
       <p className="muted small">
-        {t.hint} <kbd>Strg+Enter</kbd> bestätigt.
+        {t.hint} Links darin lassen sich im Browser öffnen. <kbd>Strg+Enter</kbd> bestätigt.
       </p>
     </Modal>
   )

@@ -887,3 +887,71 @@ test('Links in den Notizen öffnen im Browser', async () => {
   }
 })
 
+test('Links in Lösung und Begründung fürs Warten öffnen im Browser', async () => {
+  const dir = makeWorkDir()
+  const file = path.join(dir, 'LinksCheck.db')
+  try {
+    const setup = new WikiStore(openDatabase(file, 'Team'), 'admin')
+    const id = setup.tasks.createTask(setup.tasks.createBucket('Zu erledigen'), 'Server neu starten')
+    setup.tasks.addTaskCheckItem(id, 'Dienste prüfen')
+    setup.tasks.addTaskCheckItem(id, 'Update einspielen')
+    setup.tasks.updateTask(id, { askSolution: true })
+    setup.db.close()
+
+    const { app, page } = await launch(dir, 'LinksCheck.db', MINDTODO)
+    running = app
+    await app.evaluate(({ shell }) => {
+      const g = globalThis as unknown as { opened: string[] }
+      g.opened = []
+      shell.openExternal = async (url: string) => {
+        g.opened.push(url)
+      }
+    })
+    const lastOpened = () => app.evaluate(() => (globalThis as unknown as { opened: string[] }).opened.at(-1))
+
+    await card(page, 'Server neu starten').locator('.task-title').click()
+    const details = page.locator('.task-modal')
+
+    // Lösung: schon im Dialog als Knopf und per Strg+Klick, danach in der Lösung unter dem Punkt
+    await details.getByLabel('Dienste prüfen erledigt').click()
+    const solve = page.getByRole('dialog', { name: 'Wie wurde es gelöst?' })
+    const solution = solve.getByLabel('Lösung', { exact: true })
+    await solution.fill('Dienst neu gestartet, siehe https://kb.firma.example/artikel/12.')
+    await solve.getByLabel('Links in der Lösung').getByRole('button', { name: 'kb.firma.example/artikel/12' }).click()
+    await expect.poll(lastOpened).toBe('https://kb.firma.example/artikel/12')
+    await solution.evaluate((el: HTMLTextAreaElement) => {
+      const at = el.value.indexOf('kb.firma') + 2
+      el.setSelectionRange(at, at)
+    })
+    await app.evaluate(() => (globalThis as unknown as { opened: string[] }).opened.splice(0))
+    await solution.dispatchEvent('click', { ctrlKey: true })
+    await expect.poll(lastOpened).toBe('https://kb.firma.example/artikel/12')
+    await solve.getByRole('button', { name: 'Abhaken' }).click()
+    await app.evaluate(() => (globalThis as unknown as { opened: string[] }).opened.splice(0))
+    await details.getByLabel('Lösung zu Dienste prüfen').getByRole('link', { name: 'https://kb.firma.example/artikel/12' }).click()
+    await expect.poll(lastOpened).toBe('https://kb.firma.example/artikel/12')
+    await expect(details).toBeVisible()
+
+    // Begründung fürs Warten: genauso
+    await details.locator('.td-check', { has: page.getByLabel('Update einspielen erledigt') }).hover()
+    await details.getByRole('button', { name: 'Update einspielen auf Warten setzen' }).click()
+    const wait = page.getByRole('dialog', { name: 'Worauf wird gewartet?' })
+    await wait.getByLabel('Begründung', { exact: true }).fill('Wartet auf Freigabe im Ticket www.dienstleister.example/ticket/99')
+    await wait.getByLabel('Links in der Begründung').getByRole('button', { name: 'www.dienstleister.example/ticket/99' }).click()
+    await expect.poll(lastOpened).toBe('https://www.dienstleister.example/ticket/99')
+    await wait.getByRole('button', { name: 'Auf Warten setzen' }).click()
+    await app.evaluate(() => (globalThis as unknown as { opened: string[] }).opened.splice(0))
+    const reason = details.getByLabel('Wartet: Update einspielen')
+    await reason.getByRole('link', { name: 'www.dienstleister.example/ticket/99' }).click()
+    await expect.poll(lastOpened).toBe('https://www.dienstleister.example/ticket/99')
+    await page.mouse.move(10, 10)
+    await page.waitForTimeout(200)
+    await page.screenshot({ path: path.join(shots, 'checkliste-links.png') })
+    await expect(page.locator('.toast.error')).toHaveCount(0)
+    await app.close()
+    running = null
+  } finally {
+    removeDir(dir)
+  }
+})
+
